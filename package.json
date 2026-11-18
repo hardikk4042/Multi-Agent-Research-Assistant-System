@@ -1,0 +1,13 @@
+{
+  "name": "research-mind",
+  "version": "1.0.0",
+  "description": "Multi-Agent Research Assistant startup scripts",
+  "scripts": {
+    "backend": "cd .. && python3 -m uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload",
+    "frontend": "cd frontend && npm run dev",
+    "dev": "concurrently \"npm run backend\" \"npm run frontend\""
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.0"
+  }
+}
