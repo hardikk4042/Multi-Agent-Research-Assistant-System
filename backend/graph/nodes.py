@@ -64,6 +64,35 @@ async def gatherer_node(state: Dict, config: Dict | None = None) -> Dict:
     raw_sources: List[Dict] = []
     findings: List[Dict] = []
 
+    # ── helpers ──────────────────────────────────────────────────────────────
+    def _split_sentences(text: str, min_len: int = 30) -> List[str]:
+        """Split text into clean, meaningful sentences."""
+        import re
+        # Normalize whitespace / newlines
+        text = re.sub(r"\s+", " ", text).strip()
+        # Split on sentence boundaries
+        raw = re.split(r"(?<=[.!?])\s+", text)
+        out = []
+        for s in raw:
+            s = s.strip()
+            if len(s) >= min_len and not s.startswith("•") and not s.startswith("-"):
+                if not s.endswith("."):
+                    s += "."
+                out.append(s)
+        return out
+
+    def _split_bullets(text: str, min_len: int = 20) -> List[str]:
+        """Extract bullet/list items from text."""
+        lines = text.split("\n")
+        bullets = []
+        for line in lines:
+            line = line.strip().lstrip("•–-*").strip()
+            if len(line) >= min_len:
+                if not line.endswith("."):
+                    line += "."
+                bullets.append(line)
+        return bullets
+
     if mode == "research":
         plan = await _generate_plan(query_or_file, config)
         sub_queries: List[str] = plan.get("sub_queries", [])
@@ -84,56 +113,86 @@ async def gatherer_node(state: Dict, config: Dict | None = None) -> Dict:
                     seen_urls.add(url)
                 raw_sources.append(item)
 
-        # Extract substantive claims from gathered sources
+        # Extract up to 3 substantive sentences per source
         for src in raw_sources:
             content = (src.get("content") or "").strip()
             title = (src.get("title") or "Source").strip()
             if not content:
                 continue
             
-            # Extract first complete sentences as factual claims
-            sentences = [s.strip() for s in content.replace("\n", " ").split(". ") if len(s.strip()) > 25]
+            sentences = _split_sentences(content, min_len=35)
+            # Pick up to 3 diverse sentences (first, middle, last)
+            picks: List[str] = []
             if sentences:
-                claim_text = sentences[0]
-                if not claim_text.endswith("."):
-                    claim_text += "."
+                picks.append(sentences[0])
+                if len(sentences) > 2:
+                    picks.append(sentences[len(sentences) // 2])
+                if len(sentences) > 1:
+                    picks.append(sentences[-1])
             else:
-                claim_text = f"{title}: {content[:140]}..."
+                picks.append(f"{title}: {content[:160].strip()}.")
 
-            findings.append({
-                "id": str(uuid.uuid4()),
-                "claim": claim_text,
-                "source_id": src["source_id"],
-            })
-
-        return {**state, "plan": plan, "raw_sources": raw_sources, "extracted_findings": findings}
-
-    else:
-        # Document mode
-        raw_sources = await doc_parser(query_or_file)
-        for src in raw_sources:
-            content = (src.get("content") or "").strip()
-            title = src.get("title", "Document")
-            page = src.get("page", 0)
-            if not content:
-                continue
-
-            # Split document content into meaningful sections/sentences
-            paragraphs = [p.strip() for p in content.split("\n\n") if len(p.strip()) > 30]
-            if not paragraphs:
-                paragraphs = [p.strip() for p in content.split(". ") if len(p.strip()) > 25]
-
-            # Select up to 4 key statements per document page/chunk
-            for p in paragraphs[:4]:
-                first_sent = p.split(". ")[0].strip()
-                claim_text = first_sent if first_sent.endswith(".") else first_sent + "."
-                if len(claim_text) < 20:
-                    claim_text = p[:150].strip() + ("." if not p.strip().endswith(".") else "")
-
+            for claim_text in picks[:3]:
                 findings.append({
                     "id": str(uuid.uuid4()),
                     "claim": claim_text,
                     "source_id": src["source_id"],
+                    "source_title": title,
+                })
+
+        return {**state, "plan": plan, "raw_sources": raw_sources, "extracted_findings": findings}
+
+    else:
+        # ── Document mode ────────────────────────────────────────────────────
+        raw_sources = await doc_parser(query_or_file)
+        for src in raw_sources:
+            content = (src.get("content") or "").strip()
+            title = src.get("title", "Document")
+            if not content:
+                continue
+
+            # Strategy: split into labelled sections by double-newline, then
+            # extract 1–3 atomic claims per section
+            sections = [p.strip() for p in content.split("\n\n") if len(p.strip()) > 20]
+            if not sections:
+                sections = [content]
+
+            section_claims: List[str] = []
+            for section in sections:
+                # Try sentence-split first; fall back to bullet split
+                sentences = _split_sentences(section, min_len=25)
+                if sentences:
+                    section_claims.extend(sentences[:2])
+                else:
+                    bullets = _split_bullets(section, min_len=20)
+                    section_claims.extend(bullets[:3])
+
+            # Deduplicate and limit to 12 most informative claims
+            seen: set = set()
+            unique_claims: List[str] = []
+            for c in section_claims:
+                key = c[:60].lower()
+                if key not in seen and len(c) >= 25:
+                    seen.add(key)
+                    unique_claims.append(c)
+                if len(unique_claims) >= 12:
+                    break
+
+            # If still none, fall back to first 3 non-empty lines
+            if not unique_claims:
+                for line in content.split("\n"):
+                    line = line.strip()
+                    if len(line) >= 20:
+                        unique_claims.append(line if line.endswith(".") else line + ".")
+                    if len(unique_claims) >= 6:
+                        break
+
+            for claim_text in unique_claims:
+                findings.append({
+                    "id": str(uuid.uuid4()),
+                    "claim": claim_text,
+                    "source_id": src["source_id"],
+                    "source_title": title,
                 })
 
         return {
@@ -150,47 +209,66 @@ async def verifier_node(state: Dict, config: Dict | None = None) -> Dict:
     sources_by_id = {s["source_id"]: s for s in state.get("raw_sources", [])}
     report = []
 
+    # Build a short human-readable label for each source
+    source_labels: Dict[str, str] = {}
+    for idx, src in enumerate(state.get("raw_sources", []), 1):
+        raw_title = (src.get("title") or "").strip()
+        # Strip UUID prefixes like "abc123_filename.pdf" → "filename.pdf"
+        import re as _re
+        clean = _re.sub(r"^[0-9a-f-]{8,}_", "", raw_title)
+        source_labels[src["source_id"]] = clean or f"Source {idx}"
+
     for f in findings:
         src = sources_by_id.get(f["source_id"], {})
         content = (src.get("content") or "").lower()
         claim = (f.get("claim") or "").lower()
 
         # Word overlap verification (excluding common stopwords)
-        stopwords = {"this", "that", "with", "from", "have", "more", "also", "their", "will", "some", "what", "which"}
+        stopwords = {"this", "that", "with", "from", "have", "more", "also", "their",
+                     "will", "some", "what", "which", "been", "were", "into", "over"}
         claim_words = [
-            w.strip(".,;:\"'()[]{}!?") 
-            for w in claim.split() 
-            if len(w.strip(".,;:\"'()[]{}!?")) > 3 and w.strip(".,;:\"'()[]{}!?") not in stopwords
+            w.strip(".,;:\"'()[]{}!?")
+            for w in claim.split()
+            if len(w.strip(".,;:\"'()[]{}!?")) > 3
+            and w.strip(".,;:\"'()[]{}!?") not in stopwords
         ]
+
+        src_label = source_labels.get(f["source_id"], "source")
 
         if claim in content:
             status = "VERIFIED"
             confidence = 0.95
-            reason = "Exact match verified in source text."
+            reason = f"Direct match found in {src_label}."
         elif claim_words:
             matched = sum(1 for w in claim_words if w in content)
             ratio = matched / len(claim_words)
             if ratio >= 0.45:
                 status = "VERIFIED"
                 confidence = round(min(0.70 + ratio * 0.25, 0.95), 2)
-                reason = f"Corroborated by source text ({int(ratio * 100)}% keyword match)."
+                if ratio >= 0.90:
+                    reason = f"Strong evidence in {src_label} ({int(ratio*100)}% of key terms matched)."
+                elif ratio >= 0.70:
+                    reason = f"Good corroboration in {src_label} ({int(ratio*100)}% key term overlap)."
+                else:
+                    reason = f"Supported by {src_label} ({int(ratio*100)}% keyword match)."
             elif ratio >= 0.20:
                 status = "WEAK_EVIDENCE"
                 confidence = 0.55
-                reason = f"Partial support found in source ({int(ratio * 100)}% keyword match)."
+                reason = f"Partial match in {src_label} — only {int(ratio*100)}% of key terms found; needs more context."
             else:
                 status = "UNSUPPORTED"
                 confidence = 0.20
-                reason = "Claim not substantiated by available source text."
+                reason = f"Claim not found in {src_label} — insufficient keyword overlap ({int(ratio*100)}%)."
         else:
             status = "WEAK_EVIDENCE"
             confidence = 0.50
-            reason = "Limited source context available to verify claim."
+            reason = f"Could not verify — {src_label} has limited extractable text."
 
         report.append({
             "id": f["id"],
             "claim": f["claim"],
             "source_id": f["source_id"],
+            "source_title": source_labels.get(f["source_id"], ""),
             "status": status,
             "confidence": confidence,
             "reason": reason,
@@ -216,7 +294,7 @@ async def writer_node(state: Dict, config: Dict | None = None) -> Dict:
         verified = state.get("verification_report", [])
 
     bullet_points = "\n".join(
-        [f"- {v.get('claim')} [Source: {v.get('source_id', '')[:8]}]" for v in verified]
+        [f"- {v.get('claim')} [Source: {v.get('source_title') or v.get('source_id', '')[:8]}]" for v in verified]
     )
     feedback = state.get("human_feedback", "")
     query_title = state.get("query_or_filename", "Research Topic")

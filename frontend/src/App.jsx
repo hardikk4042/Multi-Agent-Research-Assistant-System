@@ -91,10 +91,21 @@ function CheckpointPanel({ verificationReport, editedFindings, setEditedFindings
     return '—';
   };
 
-  const getSourceLabel = (srcId) => {
+  const getSourceLabel = (finding) => {
+    // Prefer the backend-provided source_title on the finding itself
+    if (finding.source_title) {
+      // Strip UUID prefixes like "abc123_filename.pdf" → "filename.pdf"
+      const clean = finding.source_title.replace(/^[0-9a-f-]{8,}_/i, '');
+      return `📎 ${clean}`;
+    }
+    const srcId = finding.source_id;
     if (!srcId || srcId === 'manual') return '✏️ Manual';
     const idx = sources.findIndex(s => s.source_id === srcId);
-    if (idx !== -1) return `📎 Source #${idx + 1}`;
+    if (idx !== -1) {
+      const src = sources[idx];
+      const rawTitle = (src.title || '').replace(/^[0-9a-f-]{8,}_/i, '');
+      return rawTitle ? `📎 ${rawTitle}` : `📎 Source #${idx + 1}`;
+    }
     return `📎 Source`;
   };
 
@@ -142,7 +153,7 @@ function CheckpointPanel({ verificationReport, editedFindings, setEditedFindings
                 <span className={statusBadgeClass(f.status)}>
                   {f.status === 'VERIFIED' ? '✓ Verified' : f.status?.replace('_', ' ')}
                 </span>
-                <span className="source-id-badge">{getSourceLabel(f.source_id)}</span>
+                <span className="source-id-badge">{getSourceLabel(f)}</span>
                 {f.confidence != null && (
                   <span className="confidence-badge">{confidencePct(f.confidence)} match</span>
                 )}
