@@ -3,37 +3,209 @@ import { renderMarkdown, formatDate } from './utils.js';
 
 const API = 'http://localhost:8000';
 
-// ── Agents metadata ──────────────────────────────────────────────────────────
-const AGENTS = [
-  { id: 'orchestrator', name: 'Orchestrator',  icon: '🧠', cls: 'orchestrator', desc: 'Plans research strategy' },
-  { id: 'searcher',     name: 'Web Searcher',  icon: '🔍', cls: 'searcher',     desc: 'Searches the web' },
-  { id: 'summarizer',   name: 'Summarizer',    icon: '📝', cls: 'summarizer',   desc: 'Synthesises findings' },
-  { id: 'factchecker',  name: 'Fact-Checker',  icon: '✅', cls: 'factchecker',  desc: 'Verifies accuracy' },
-  { id: 'writer',       name: 'Report Writer', icon: '📄', cls: 'writer',       desc: 'Writes final report' },
+// ── Pipeline stages ───────────────────────────────────────────────────────────
+const STAGES = [
+  { id: 'gatherer',    name: 'Gatherer',         icon: '🔍', desc: 'Web Search / PDF Parser' },
+  { id: 'verifier',   name: 'Verifier',          icon: '✅', desc: 'Cross-checking claims' },
+  { id: 'checkpoint', name: 'Human Checkpoint',  icon: '⏸', desc: 'Your review required' },
+  { id: 'writer',     name: 'Writer',            icon: '📄', desc: 'Final report synthesis' },
 ];
 
-// Map pipeline_log agent names → AGENTS ids
-const LOG_TO_ID = {
-  Orchestrator: 'orchestrator',
-  WebSearcher:  'searcher',
-  Summarizer:   'summarizer',
-  FactChecker:  'factchecker',
-  ReportWriter: 'writer',
-};
+// Derive pipeline stage statuses from threadData.status
+function getPipelineStatus(status) {
+  switch (status) {
+    case 'running':
+      return { gatherer: 'running', verifier: 'idle', checkpoint: 'idle', writer: 'idle' };
+    case 'awaiting_approval':
+      return { gatherer: 'done', verifier: 'done', checkpoint: 'active', writer: 'idle' };
+    case 'completed':
+      return { gatherer: 'done', verifier: 'done', checkpoint: 'done', writer: 'done' };
+    case 'failed':
+      return { gatherer: 'failed', verifier: 'idle', checkpoint: 'idle', writer: 'idle' };
+    default:
+      return {};
+  }
+}
 
 // ── Pipeline card ─────────────────────────────────────────────────────────────
-function AgentPipelineCard({ agent, agentStatus }) {
-  const st = agentStatus[agent.id] || 'idle';
+function PipelineCard({ stage, stageStatus }) {
+  const st = stageStatus[stage.id] || 'idle';
+  const isCheckpoint = stage.id === 'checkpoint';
+  const isActive = st === 'active';
+
   return (
-    <div className={`agent-card ${agent.cls} ${st === 'running' ? 'active' : st === 'done' ? 'done' : ''}`}>
-      <div className={`agent-icon ${agent.cls}`}>
-        {st === 'running' ? <span className="spin">⚙️</span> : agent.icon}
+    <div className={`agent-card ${stage.id} ${
+      st === 'running' ? 'active' : 
+      st === 'done' ? 'done' : 
+      isActive ? 'checkpoint-active' : ''
+    }`}>
+      <div className={`agent-icon ${stage.id}`}>
+        {st === 'running' ? <span className="spin">⚙️</span> : 
+         isActive ? <span className="pulse-icon">{stage.icon}</span> :
+         stage.icon}
       </div>
-      <div className="agent-name">{agent.name}</div>
+      <div className="agent-name">{stage.name}</div>
       <div className="agent-status-text">
-        {st === 'idle'    ? agent.desc    : ''}
-        {st === 'running' ? 'Working…'   : ''}
-        {st === 'done'    ? '✓ Complete' : ''}
+        {st === 'idle'    ? stage.desc     : ''}
+        {st === 'running' ? 'Working…'    : ''}
+        {st === 'done'    ? '✓ Complete'  : ''}
+        {isActive         ? '⚡ Awaiting your review' : ''}
+        {st === 'failed'  ? '✗ Failed'   : ''}
+      </div>
+    </div>
+  );
+}
+
+// ── Checkpoint / HITL Review Panel ────────────────────────────────────────────
+function CheckpointPanel({ verificationReport, editedFindings, setEditedFindings,
+                           reviewerNotes, setReviewerNotes, onApprove, approving, sources = [] }) {
+
+  const addFinding = () => {
+    const newItem = {
+      id: `custom-${Date.now()}`,
+      claim: '',
+      source_id: 'manual',
+      status: 'VERIFIED',
+      confidence: 1.0,
+      reason: 'Manually added by reviewer',
+    };
+    setEditedFindings(prev => [...prev, newItem]);
+  };
+
+  const removeFinding = (id) => {
+    setEditedFindings(prev => prev.filter(f => f.id !== id));
+  };
+
+  const updateClaim = (id, value) => {
+    setEditedFindings(prev => prev.map(f => f.id === id ? { ...f, claim: value } : f));
+  };
+
+  const statusBadgeClass = (status) => {
+    if (status === 'VERIFIED') return 'status-badge verified';
+    if (status === 'WEAK_EVIDENCE') return 'status-badge weak';
+    return 'status-badge unsupported';
+  };
+
+  const confidencePct = (c) => {
+    if (typeof c === 'number') return `${Math.round(c * 100)}%`;
+    return '—';
+  };
+
+  const getSourceLabel = (srcId) => {
+    if (!srcId || srcId === 'manual') return '✏️ Manual';
+    const idx = sources.findIndex(s => s.source_id === srcId);
+    if (idx !== -1) return `📎 Source #${idx + 1}`;
+    return `📎 Source`;
+  };
+
+  if (!verificationReport?.length && !editedFindings?.length) {
+    return (
+      <div className="empty-state">
+        <div className="empty-icon">⏸</div>
+        <p>No verification report available yet.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="checkpoint-panel fade-in">
+      {/* Hero Action Card */}
+      <div className="checkpoint-hero-card">
+        <div className="checkpoint-hero-header">
+          <div className="checkpoint-hero-title-group">
+            <div className="checkpoint-hero-icon">📋</div>
+            <div>
+              <div className="checkpoint-hero-title">Step 3 of 4: Review Verified Findings</div>
+              <p className="checkpoint-hero-desc">
+                The agent verified <strong>{editedFindings.length} facts</strong> from your sources. Click <strong>Generate Final Report</strong> to synthesize them, or edit any claim below.
+              </p>
+            </div>
+          </div>
+          <button
+            className="approve-btn-primary"
+            onClick={onApprove}
+            disabled={approving}
+          >
+            {approving
+              ? <><span className="spin">⚙️</span> Synthesizing Report…</>
+              : <>🚀 Generate Final Report Now</>}
+          </button>
+        </div>
+      </div>
+
+      {/* Findings list as clean cards */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {editedFindings.map((f, i) => (
+          <div key={f.id} className="finding-card">
+            <div className="finding-card-header">
+              <div className="finding-badges">
+                <span className={statusBadgeClass(f.status)}>
+                  {f.status === 'VERIFIED' ? '✓ Verified' : f.status?.replace('_', ' ')}
+                </span>
+                <span className="source-id-badge">{getSourceLabel(f.source_id)}</span>
+                {f.confidence != null && (
+                  <span className="confidence-badge">{confidencePct(f.confidence)} match</span>
+                )}
+              </div>
+              <button
+                className="finding-remove-btn"
+                onClick={() => removeFinding(f.id)}
+                title="Remove finding"
+              >
+                ✕ Remove
+              </button>
+            </div>
+
+            <textarea
+              className="finding-edit-area"
+              rows={2}
+              value={f.claim}
+              onChange={e => updateClaim(f.id, e.target.value)}
+              placeholder="Finding statement…"
+            />
+
+            {f.reason && (
+              <div className="finding-card-footer">
+                <div className="finding-reason">
+                  💬 {f.reason}
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Add finding button */}
+      <button className="add-finding-btn" onClick={addFinding}>
+        ＋ Add Your Own Custom Finding
+      </button>
+
+      {/* Reviewer notes */}
+      <div style={{ marginTop: 8 }}>
+        <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-muted)', display: 'block', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+          Optional Instructions for the Report Writer
+        </label>
+        <textarea
+          className="reviewer-notes-area"
+          rows={3}
+          placeholder="e.g. 'Focus on business implications and summarize risks first.'"
+          value={reviewerNotes}
+          onChange={e => setReviewerNotes(e.target.value)}
+        />
+      </div>
+
+      {/* Bottom approve button */}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}>
+        <button
+          className="approve-btn-primary"
+          style={{ width: '100%', justifyContent: 'center' }}
+          onClick={onApprove}
+          disabled={approving}
+        >
+          {approving
+            ? <><span className="spin">⚙️</span> Writing Report with Gemini…</>
+            : <>✅ Approve & Generate Final Report</>}
+        </button>
       </div>
     </div>
   );
@@ -50,232 +222,97 @@ function PlanTab({ plan }) {
           <div className="card-title">Refined Research Topic</div>
         </div>
         <p style={{ fontSize: '1.05rem', color: 'var(--text-primary)', fontWeight: 600 }}>
-          {plan.refined_topic || plan.topic}
+          {plan.refined_topic || plan.topic || JSON.stringify(plan).slice(0, 120)}
         </p>
       </div>
 
       <div className="plan-grid">
-        <div className="card">
-          <div className="card-header">
-            <div className="card-icon" style={{ background: 'rgba(103,232,249,0.12)', color: '#67e8f9' }}>🔍</div>
-            <div className="card-title">Sub-Queries ({plan.sub_queries?.length || 0})</div>
-          </div>
-          <ul className="finding-list">
-            {(plan.sub_queries || []).map((q, i) => (
-              <li key={i} className="finding-item"><span>→</span> {q}</li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="card">
-          <div className="card-header">
-            <div className="card-icon" style={{ background: 'rgba(134,239,172,0.12)', color: '#86efac' }}>🔬</div>
-            <div className="card-title">Research Angles</div>
-          </div>
-          <div className="tag-list" style={{ marginBottom: 16 }}>
-            {(plan.research_angles || []).map((a, i) => <span key={i} className="tag">📐 {a}</span>)}
-          </div>
-          <div className="card-title" style={{ fontSize: '0.82rem', marginBottom: 8 }}>Key Aspects</div>
-          <div className="tag-list">
-            {(plan.key_aspects || []).map((a, i) => <span key={i} className="tag" style={{ background: 'rgba(6,182,212,0.08)', color: '#67e8f9', borderColor: 'rgba(103,232,249,0.2)' }}>◆ {a}</span>)}
-          </div>
-        </div>
-      </div>
-
-      <div className="card">
-        <div className="card-header">
-          <div className="card-icon" style={{ background: 'rgba(249,168,212,0.12)', color: '#f9a8d4' }}>📑</div>
-          <div className="card-title">Planned Report Sections</div>
-        </div>
-        <div className="tag-list">
-          {(plan.expected_report_sections || []).map((s, i) => (
-            <span key={i} className="tag" style={{ background: 'rgba(249,168,212,0.08)', color: '#f9a8d4', borderColor: 'rgba(249,168,212,0.2)' }}>
-              {i + 1}. {s}
-            </span>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ── Findings tab ──────────────────────────────────────────────────────────────
-function FindingsTab({ summary }) {
-  if (!summary) return <div className="empty-state"><div className="empty-icon">📝</div><p>No findings yet.</p></div>;
-  return (
-    <div className="fade-in">
-      <div className="card" style={{ marginBottom: 16 }}>
-        <div className="card-header">
-          <div className="card-icon" style={{ background: 'rgba(134,239,172,0.12)', color: '#86efac' }}>💡</div>
-          <div className="card-title">Executive Summary</div>
-        </div>
-        <p style={{ fontSize: '0.95rem', lineHeight: 1.8 }}>{summary.executive_summary}</p>
-      </div>
-
-      <div className="plan-grid">
-        <div className="card">
-          <div className="card-header">
-            <div className="card-icon" style={{ background: 'rgba(99,102,241,0.12)', color: '#a5b4fc' }}>📌</div>
-            <div className="card-title">Key Findings</div>
-          </div>
-          <ul className="finding-list">
-            {(summary.key_findings || []).map((f, i) => (
-              <li key={i} className="finding-item"><span style={{ color: 'var(--accent-primary)', fontWeight: 700 }}>{i + 1}</span>{f}</li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="card">
-          <div className="card-header">
-            <div className="card-icon" style={{ background: 'rgba(253,230,138,0.12)', color: '#fde68a' }}>📊</div>
-            <div className="card-title">Notable Stats & Quotes</div>
-          </div>
-          <ul className="finding-list">
-            {(summary.notable_quotes_or_stats || []).map((s, i) => (
-              <li key={i} className="finding-item" style={{ fontStyle: 'italic', borderLeftColor: '#fde68a' }}>"{s}"</li>
-            ))}
-          </ul>
-          {(!summary.notable_quotes_or_stats?.length) && <p style={{ fontSize: '0.85rem' }}>No specific statistics extracted.</p>}
-
-          <div style={{ marginTop: 20 }}>
-            <div className="card-header" style={{ borderBottom: 'none', marginBottom: 8, paddingBottom: 0 }}>
-              <div className="card-icon" style={{ background: 'rgba(239,68,68,0.12)', color: '#fca5a5', width: 28, height: 28, fontSize: 13 }}>⚠</div>
-              <div className="card-title" style={{ fontSize: '0.85rem' }}>Knowledge Gaps</div>
+        {plan.sub_queries?.length > 0 && (
+          <div className="card">
+            <div className="card-header">
+              <div className="card-icon" style={{ background: 'rgba(103,232,249,0.12)', color: '#67e8f9' }}>🔍</div>
+              <div className="card-title">Sub-Queries ({plan.sub_queries.length})</div>
             </div>
             <ul className="finding-list">
-              {(summary.knowledge_gaps || []).map((g, i) => (
-                <li key={i} className="finding-item" style={{ borderLeftColor: '#ef4444' }}>{g}</li>
+              {plan.sub_queries.map((q, i) => (
+                <li key={i} className="finding-item"><span>→</span> {q}</li>
               ))}
             </ul>
           </div>
-        </div>
+        )}
+
+        {(plan.research_angles?.length > 0 || plan.key_aspects?.length > 0) && (
+          <div className="card">
+            <div className="card-header">
+              <div className="card-icon" style={{ background: 'rgba(134,239,172,0.12)', color: '#86efac' }}>🔬</div>
+              <div className="card-title">Research Angles</div>
+            </div>
+            <div className="tag-list" style={{ marginBottom: 16 }}>
+              {(plan.research_angles || []).map((a, i) => <span key={i} className="tag">📐 {a}</span>)}
+            </div>
+            {plan.key_aspects?.length > 0 && (
+              <>
+                <div className="card-title" style={{ fontSize: '0.82rem', marginBottom: 8 }}>Key Aspects</div>
+                <div className="tag-list">
+                  {plan.key_aspects.map((a, i) => <span key={i} className="tag" style={{ background: 'rgba(6,182,212,0.08)', color: '#67e8f9', borderColor: 'rgba(103,232,249,0.2)' }}>◆ {a}</span>)}
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Themes */}
-      {summary.themes && Object.keys(summary.themes).length > 0 && (
+      {plan.expected_report_sections?.length > 0 && (
         <div className="card">
           <div className="card-header">
-            <div className="card-icon" style={{ background: 'rgba(6,182,212,0.12)', color: '#67e8f9' }}>🗂️</div>
-            <div className="card-title">Research Themes</div>
+            <div className="card-icon" style={{ background: 'rgba(249,168,212,0.12)', color: '#f9a8d4' }}>📑</div>
+            <div className="card-title">Planned Report Sections</div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {Object.entries(summary.themes).map(([theme, text], i) => (
-              <div key={i} style={{ padding: '14px 18px', background: 'rgba(99,102,241,0.05)', borderRadius: 8, borderLeft: '3px solid var(--accent-primary)' }}>
-                <div style={{ fontWeight: 700, color: '#a5b4fc', marginBottom: 6, fontSize: '0.9rem' }}>{theme}</div>
-                <p style={{ fontSize: '0.88rem', lineHeight: 1.7, margin: 0 }}>{text}</p>
-              </div>
+          <div className="tag-list">
+            {plan.expected_report_sections.map((s, i) => (
+              <span key={i} className="tag" style={{ background: 'rgba(249,168,212,0.08)', color: '#f9a8d4', borderColor: 'rgba(249,168,212,0.2)' }}>
+                {i + 1}. {s}
+              </span>
             ))}
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-// ── Fact-check tab ────────────────────────────────────────────────────────────
-function FactCheckTab({ factCheck }) {
-  if (!factCheck) return <div className="empty-state"><div className="empty-icon">✅</div><p>No fact-check results yet.</p></div>;
-
-  const confidence = factCheck.overall_confidence || 0;
-  const circumference = 2 * Math.PI * 42;
-  const dashOffset = circumference - (confidence / 100) * circumference;
-  const labelClass = confidence >= 70 ? 'high' : confidence >= 45 ? 'medium' : 'low';
-  const strokeColor = confidence >= 70 ? '#10b981' : confidence >= 45 ? '#f59e0b' : '#ef4444';
-
-  return (
-    <div className="fade-in">
-      <div className="card" style={{ marginBottom: 16 }}>
-        <div className="card-header">
-          <div className="card-icon" style={{ background: 'rgba(16,185,129,0.12)', color: '#10b981' }}>🎯</div>
-          <div className="card-title">Confidence Assessment</div>
-        </div>
-        <div className="confidence-ring">
-          <div className="ring-chart">
-            <svg viewBox="0 0 100 100" width="100" height="100">
-              <circle className="ring-bg" cx="50" cy="50" r="42" />
-              <circle
-                className="ring-fill"
-                cx="50" cy="50" r="42"
-                stroke={strokeColor}
-                strokeDasharray={circumference}
-                strokeDashoffset={dashOffset}
-              />
-            </svg>
-            <div className="ring-value" style={{ color: strokeColor }}>
-              {confidence}
-              <span className="ring-label">%</span>
-            </div>
-          </div>
-          <div className="confidence-details">
-            <span className={`confidence-label-badge ${labelClass}`}>{factCheck.confidence_label || 'Medium'} Confidence</span>
-            <p style={{ fontSize: '0.88rem', lineHeight: 1.7 }}>{factCheck.fact_check_summary}</p>
-            <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Reliability Score:</span>
-              <span style={{ fontWeight: 800, color: strokeColor, fontSize: '0.95rem' }}>
-                {factCheck.reliability_score?.toFixed(1)}/10
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Verified findings */}
-      {factCheck.verified_findings?.length > 0 && (
-        <div className="card" style={{ marginBottom: 16 }}>
-          <div className="card-header">
-            <div className="card-icon" style={{ background: 'rgba(134,239,172,0.12)', color: '#86efac' }}>📋</div>
-            <div className="card-title">Verified Findings</div>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {factCheck.verified_findings.map((item, i) => {
-              const conf = item.confidence || 0;
-              const color = conf >= 70 ? '#10b981' : conf >= 45 ? '#f59e0b' : '#ef4444';
-              return (
-                <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '10px 14px', background: 'rgba(99,102,241,0.05)', borderRadius: 8 }}>
-                  <div style={{ minWidth: 44, textAlign: 'center', padding: '2px 8px', borderRadius: 20, background: `${color}20`, color, fontWeight: 800, fontSize: '0.8rem' }}>
-                    {conf}%
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '0.88rem', color: 'var(--text-primary)', fontWeight: 600, marginBottom: 4 }}>{item.finding}</div>
-                    {item.notes && <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{item.notes}</div>}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      <div className="bias-grid">
-        <div className="bias-card bias">
-          <h4>⚠️ Potential Biases</h4>
-          <ul>
-            {(factCheck.potential_biases || []).map((b, i) => <li key={i}>{b}</li>)}
-          </ul>
-        </div>
-        <div className="bias-card alt">
-          <h4>💡 Alternative Perspectives</h4>
-          <ul>
-            {(factCheck.alternative_perspectives || []).map((p, i) => <li key={i}>{p}</li>)}
-          </ul>
-        </div>
-      </div>
     </div>
   );
 }
 
 // ── Sources tab ───────────────────────────────────────────────────────────────
-function SourcesTab({ sources }) {
+function SourcesTab({ sources, mode }) {
   if (!sources?.length) return <div className="empty-state"><div className="empty-icon">🌐</div><p>No sources collected yet.</p></div>;
+
+  const isDoc = mode === 'document';
+
   return (
     <div className="fade-in">
       <div className="stat-row" style={{ marginBottom: 20 }}>
         <div className="stat-card"><div className="stat-value">{sources.length}</div><div className="stat-label">Total Sources</div></div>
-        <div className="stat-card"><div className="stat-value">{new Set(sources.map(s => new URL(s.url || 'http://x').hostname)).size}</div><div className="stat-label">Unique Domains</div></div>
-        <div className="stat-card"><div className="stat-value">Web</div><div className="stat-label">Source Type</div></div>
+        {!isDoc && (
+          <div className="stat-card">
+            <div className="stat-value">
+              {new Set(sources.map(s => { try { return new URL(s.url || 'http://x').hostname; } catch { return 'local'; } })).size}
+            </div>
+            <div className="stat-label">Unique Domains</div>
+          </div>
+        )}
+        <div className="stat-card"><div className="stat-value">{isDoc ? '📄 Doc' : 'Web'}</div><div className="stat-label">Source Type</div></div>
       </div>
+
       <div className="sources-grid">
         {sources.map((s, i) => {
+          if (isDoc) {
+            return (
+              <div key={i} className="source-card">
+                <div className="source-title">{s.title || `Page ${s.page || i + 1}`}</div>
+                {s.page != null && <div className="source-url">📄 Page {s.page}</div>}
+                {s.content && <div className="source-preview">{s.content.slice(0, 120)}…</div>}
+              </div>
+            );
+          }
           let hostname = '';
           try { hostname = new URL(s.url).hostname; } catch {}
           return (
@@ -291,92 +328,147 @@ function SourcesTab({ sources }) {
 }
 
 // ── Report tab ────────────────────────────────────────────────────────────────
-function ReportTab({ report }) {
+function ReportTab({ finalReport, threadId }) {
   const [copied, setCopied] = useState(false);
 
   const copyReport = () => {
-    navigator.clipboard.writeText(report?.report_markdown || '');
+    navigator.clipboard.writeText(finalReport || '');
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
-  if (!report?.report_markdown) return <div className="empty-state"><div className="empty-icon">📄</div><p>Report not generated yet.</p></div>;
+  const downloadReport = () => {
+    const blob = new Blob([finalReport], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `report-${threadId?.slice(0, 8) || 'download'}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  if (!finalReport) return <div className="empty-state"><div className="empty-icon">📄</div><p>Report not generated yet. Approve findings to continue.</p></div>;
 
   return (
     <div className="fade-in">
       <div className="report-toolbar">
-        <button className="copy-btn" onClick={copyReport} id="copy-report-btn">
+        <button className="copy-btn" onClick={copyReport}>
           {copied ? '✓ Copied!' : '📋 Copy Markdown'}
+        </button>
+        <button className="download-btn" onClick={downloadReport}>
+          ⬇ Download .md
         </button>
       </div>
       <div className="report-container">
         <div
           className="report-markdown"
-          dangerouslySetInnerHTML={{ __html: renderMarkdown(report.report_markdown) }}
+          dangerouslySetInnerHTML={{ __html: renderMarkdown(finalReport) }}
         />
       </div>
     </div>
   );
 }
 
+// ── Dropzone ──────────────────────────────────────────────────────────────────
+function Dropzone({ file, setFile }) {
+  const [dragOver, setDragOver] = useState(false);
+  const inputRef = useRef(null);
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setDragOver(false);
+    const dropped = e.dataTransfer.files[0];
+    if (dropped) setFile(dropped);
+  };
+
+  return (
+    <div
+      className={`dropzone ${dragOver ? 'drag-over' : ''}`}
+      onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+      onDragLeave={() => setDragOver(false)}
+      onDrop={handleDrop}
+      onClick={() => inputRef.current?.click()}
+    >
+      <input
+        ref={inputRef}
+        type="file"
+        accept=".pdf,.txt,.md"
+        style={{ display: 'none' }}
+        onChange={e => setFile(e.target.files[0])}
+      />
+      {file
+        ? <><span style={{ fontSize: '1.2rem' }}>📎</span> <strong>{file.name}</strong> <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>({(file.size / 1024).toFixed(1)} KB)</span></>
+        : <><span style={{ fontSize: '1.4rem' }}>📂</span> Drop <strong>.pdf</strong> or <strong>.txt</strong> here, or <u>click to browse</u></>
+      }
+    </div>
+  );
+}
+
 // ── Main App ──────────────────────────────────────────────────────────────────
 export default function App() {
-  const [topic, setTopic]             = useState('');
-  const [openaiKey, setOpenaiKey]     = useState('');
-  const [tavilyKey, setTavilyKey]     = useState('');
-  const [showKeys, setShowKeys]       = useState(false);
-  const [jobs, setJobs]               = useState([]);
-  const [activeJobId, setActiveJobId] = useState(null);
-  const [jobData, setJobData]         = useState(null);
-  const [submitting, setSubmitting]   = useState(false);
-  const [error, setError]             = useState('');
-  const [activeTab, setActiveTab]     = useState('plan');
-  const [agentStatus, setAgentStatus] = useState({});
+  // Input state
+  const [mode, setMode]           = useState('research');   // 'research' | 'document'
+  const [topic, setTopic]         = useState('');
+  const [file, setFile]           = useState(null);
+  const [geminiKey, setGeminiKey] = useState('');
+  const [tavilyKey, setTavilyKey] = useState('');
+  const [showKeys, setShowKeys]   = useState(false);
+
+  // Thread state
+  const [threadId, setThreadId]     = useState(null);
+  const [threadData, setThreadData] = useState(null);
+  const [threads, setThreads]       = useState([]);    // sidebar list
+
+  // UI state
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError]           = useState('');
+  const [activeTab, setActiveTab]   = useState('plan');
+
+  // HITL state
+  const [editedFindings, setEditedFindings] = useState([]);
+  const [reviewerNotes, setReviewerNotes]   = useState('');
+  const [approving, setApproving]           = useState(false);
+
   const pollRef = useRef(null);
 
-  // Derive result sections
-  const plan       = jobData?.result?.plan;
-  const summary    = jobData?.result?.summary;
-  const factCheck  = jobData?.result?.fact_check;
-  const report     = jobData?.result?.report;
-  const sources    = jobData?.result?.summary?.sources || [];
+  // Derived values
+  const rawSources       = threadData?.raw_sources || [];
+  const verificationRpt  = threadData?.verification_report || [];
+  const finalReport      = threadData?.final_report || null;
+  const plan             = threadData?.plan || null;
+  const status           = threadData?.status;
+  const isRunning        = status === 'running';
+  const isAwaiting       = status === 'awaiting_approval';
+  const isCompleted      = status === 'completed';
+  const isFailed         = status === 'failed';
+
+  const stageStatus = getPipelineStatus(status);
+
+  const TABS = [
+    { id: 'plan',       icon: '🧠', label: 'Research Plan',                show: !!plan },
+    { id: 'sources',    icon: '🌐', label: `Sources (${rawSources.length})`, show: rawSources.length > 0 },
+    { id: 'checkpoint', icon: '⏸', label: 'Review Findings',              show: isAwaiting || isCompleted },
+    { id: 'report',     icon: '📄', label: 'Full Report',                  show: !!finalReport },
+  ].filter(t => t.show);
 
   // ── Polling ────────────────────────────────────────────────────────────────
-  const pollJob = useCallback(async (jobId) => {
+  const pollThread = useCallback(async (id) => {
     try {
-      const res  = await fetch(`${API}/research/${jobId}`);
+      const res  = await fetch(`${API}/api/status/${id}`);
       const data = await res.json();
-      setJobData(data);
+      setThreadData(data);
+      setThreads(prev => prev.map(t => t.thread_id === id ? { ...t, status: data.status } : t));
 
-      // Update job list entry
-      setJobs(prev => prev.map(j => j.job_id === jobId ? { ...j, status: data.status } : j));
-
-      // Update agent status from pipeline_log
-      if (data.result?.pipeline_log) {
-        const log = data.result.pipeline_log;
-        const st = {};
-        log.forEach(entry => {
-          const id = LOG_TO_ID[entry.agent];
-          if (id) st[id] = entry.status === 'done' ? 'done' : 'running';
-        });
-        setAgentStatus(st);
+      if (data.status === 'awaiting_approval') {
+        setEditedFindings(data.verification_report || []);
+        setActiveTab('checkpoint');
+      } else if (data.status === 'completed') {
+        setActiveTab(data.final_report ? 'report' : 'checkpoint');
       }
 
-      if (data.status === 'running' || data.status === 'pending') {
-        // Update running agent status
-        if (data.result?.pipeline_log) {
-          const lastEntry = [...(data.result.pipeline_log || [])].reverse().find(e => e.status === 'running');
-          if (lastEntry) {
-            const id = LOG_TO_ID[lastEntry.agent];
-            if (id) setAgentStatus(prev => ({ ...prev, [id]: 'running' }));
-          }
-        }
-        pollRef.current = setTimeout(() => pollJob(jobId), 3000);
+      if (data.status === 'running') {
+        pollRef.current = setTimeout(() => pollThread(id), 2500);
       } else {
-        // Final: mark all done if completed
-        if (data.status === 'completed') {
-          setAgentStatus({ orchestrator:'done', searcher:'done', summarizer:'done', factchecker:'done', writer:'done' });
-        }
         clearTimeout(pollRef.current);
       }
     } catch (e) {
@@ -384,75 +476,132 @@ export default function App() {
     }
   }, []);
 
-  // Load jobs list on mount
+  // Load thread list on mount
   useEffect(() => {
-    fetch(`${API}/jobs`)
+    fetch(`${API}/api/threads`)
       .then(r => r.json())
-      .then(setJobs)
+      .then(data => setThreads(Array.isArray(data) ? data : []))
       .catch(() => {});
   }, []);
 
-  // Cleanup polling on unmount
+  // Cleanup on unmount
   useEffect(() => () => clearTimeout(pollRef.current), []);
 
   // ── Submit ─────────────────────────────────────────────────────────────────
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!topic.trim() || submitting) return;
+    if (submitting || isRunning) return;
+    if (mode === 'research' && !topic.trim()) return;
+    if (mode === 'document' && !file) return;
+
     setError('');
     setSubmitting(true);
-    setJobData(null);
-    setAgentStatus({});
+    setThreadData(null);
+    setEditedFindings([]);
+    setReviewerNotes('');
     setActiveTab('plan');
+    clearTimeout(pollRef.current);
 
     try {
-      const body = { topic: topic.trim() };
-      if (openaiKey) body.openai_api_key = openaiKey;
-      if (tavilyKey) body.tavily_api_key = tavilyKey;
+      let res, data;
 
-      const res  = await fetch(`${API}/research`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      const data = await res.json();
+      if (mode === 'research') {
+        res = await fetch(`${API}/api/start-research`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            topic: topic.trim(),
+            llm_provider: 'gemini',
+            api_key: geminiKey || undefined,
+            tavily_api_key: tavilyKey || undefined,
+          }),
+        });
+      } else {
+        const form = new FormData();
+        form.append('file', file);
+        if (geminiKey)  form.append('api_key', geminiKey);
+        if (tavilyKey)  form.append('tavily_api_key', tavilyKey);
+        form.append('llm_provider', 'gemini');
+        res = await fetch(`${API}/api/start-document`, { method: 'POST', body: form });
+      }
 
-      if (!res.ok) throw new Error(data.detail || 'Request failed');
+      data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
 
-      const newJob = { job_id: data.job_id, topic: topic.trim(), status: 'pending' };
-      setJobs(prev => [newJob, ...prev]);
-      setActiveJobId(data.job_id);
-      setJobData({ job_id: data.job_id, status: 'pending', topic: topic.trim() });
+      const tid = data.thread_id;
+      setThreadId(tid);
+      setThreadData(data);
+      setThreads(prev => [{ thread_id: tid, status: data.status }, ...prev.filter(t => t.thread_id !== tid)]);
 
-      // Start polling
-      clearTimeout(pollRef.current);
-      pollRef.current = setTimeout(() => pollJob(data.job_id), 2000);
+      if (data.status === 'awaiting_approval') {
+        setEditedFindings(data.verification_report || []);
+        setActiveTab('checkpoint');
+      } else if (data.status === 'running') {
+        pollRef.current = setTimeout(() => pollThread(tid), 2500);
+      } else if (data.status === 'completed') {
+        setActiveTab(data.final_report ? 'report' : 'checkpoint');
+      }
     } catch (err) {
-      setError(err.message || 'Failed to connect to backend. Is it running?');
+      setError(err.message || 'Failed to connect to backend. Is it running on port 8000?');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const selectJob = async (jobId) => {
-    clearTimeout(pollRef.current);
-    setActiveJobId(jobId);
-    setAgentStatus({});
-    setActiveTab('plan');
-    setJobData(null);
-    await pollJob(jobId);
+  // ── Approve ────────────────────────────────────────────────────────────────
+  const handleApprove = async () => {
+    if (approving) return;
+    setApproving(true);
+    try {
+      const res = await fetch(`${API}/api/approve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          thread_id: threadId,
+          edited_findings: editedFindings,
+          reviewer_notes: reviewerNotes,
+          is_approved: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      setThreadData(data);
+      setThreads(prev => prev.map(t => t.thread_id === threadId ? { ...t, status: data.status } : t));
+      setActiveTab('report');
+    } catch (err) {
+      setError(err.message || 'Approval failed.');
+    } finally {
+      setApproving(false);
+    }
   };
 
-  const isRunning = jobData?.status === 'running' || jobData?.status === 'pending';
-  const isDone    = jobData?.status === 'completed';
+  // ── Load thread from sidebar ───────────────────────────────────────────────
+  const selectThread = async (tid) => {
+    clearTimeout(pollRef.current);
+    setThreadId(tid);
+    setThreadData(null);
+    setEditedFindings([]);
+    setReviewerNotes('');
+    setActiveTab('plan');
+    setError('');
+    try {
+      const res  = await fetch(`${API}/api/status/${tid}`);
+      const data = await res.json();
+      setThreadData(data);
+      if (data.status === 'awaiting_approval') {
+        setEditedFindings(data.verification_report || []);
+        setActiveTab('checkpoint');
+      } else if (data.status === 'completed') {
+        setActiveTab(data.final_report ? 'report' : 'checkpoint');
+      } else if (data.status === 'running') {
+        pollRef.current = setTimeout(() => pollThread(tid), 2500);
+      }
+    } catch (e) {
+      setError('Failed to load thread.');
+    }
+  };
 
-  const TABS = [
-    { id: 'plan',      icon: '🧠', label: 'Research Plan', show: true },
-    { id: 'findings',  icon: '📝', label: 'Findings',      show: true },
-    { id: 'factcheck', icon: '✅', label: 'Fact-Check',    show: true },
-    { id: 'sources',   icon: '🌐', label: `Sources (${sources.length})`, show: true },
-    { id: 'report',    icon: '📄', label: 'Full Report',   show: true },
-  ];
+  const hasContent = threadData || threads.length > 0;
 
   return (
     <div className="app">
@@ -464,7 +613,7 @@ export default function App() {
         </div>
         <div className="header-badge">
           <span className="dot" />
-          5-Agent AI System
+          LangGraph · 4-Stage Pipeline
         </div>
       </header>
 
@@ -472,52 +621,84 @@ export default function App() {
       <main className="main">
         {/* Hero */}
         <section className="hero">
-          <div className="hero-eyebrow">✨ Powered by GPT-4o · Multi-Agent Pipeline</div>
+          <div className="hero-eyebrow">✨ Powered by Gemini · LangGraph Multi-Agent Pipeline</div>
           <h1>
-            Research anything with <span className="gradient-text">5 AI Agents</span>
+            Research with <span className="gradient-text">AI + Human Review</span>
           </h1>
           <p>
-            Our intelligent agents collaborate to search, analyse, verify, and synthesise information
-            into a polished research report — automatically.
+            Gather from the web or your documents, verify every claim, review before publish, and get a polished report.
           </p>
 
           <div className="agent-pills">
-            {AGENTS.map(a => (
-              <div key={a.id} className={`agent-pill ${a.cls}`}>
-                {a.icon} {a.name}
+            {STAGES.map(s => (
+              <div key={s.id} className={`agent-pill ${s.id}`}>
+                {s.icon} {s.name}
               </div>
             ))}
           </div>
         </section>
 
-        {/* Search form */}
+        {/* Search / Upload form */}
         <section className="search-section" id="search-section">
+          {/* Mode toggle */}
+          <div className="mode-toggle">
+            <button
+              type="button"
+              className={mode === 'research' ? 'active' : ''}
+              onClick={() => { setMode('research'); setFile(null); }}
+            >
+              🌐 Web Research
+            </button>
+            <button
+              type="button"
+              className={mode === 'document' ? 'active' : ''}
+              onClick={() => setMode('document')}
+            >
+              📄 Document Intelligence
+            </button>
+          </div>
+
           <form onSubmit={handleSubmit}>
-            <div className="search-box">
-              <div className="search-input-wrapper">
-                <span className="search-icon">🔭</span>
-                <input
-                  id="research-topic-input"
-                  className="search-input"
-                  type="text"
-                  placeholder="e.g. 'The future of quantum computing in cryptography'…"
-                  value={topic}
-                  onChange={e => setTopic(e.target.value)}
-                  disabled={submitting || isRunning}
-                  autoFocus
-                />
+            {mode === 'research' ? (
+              <div className="search-box">
+                <div className="search-input-wrapper">
+                  <span className="search-icon">🔭</span>
+                  <input
+                    id="research-topic-input"
+                    className="search-input"
+                    type="text"
+                    placeholder="e.g. 'The future of quantum computing in cryptography'…"
+                    value={topic}
+                    onChange={e => setTopic(e.target.value)}
+                    disabled={submitting || isRunning}
+                    autoFocus
+                  />
+                </div>
+                <button
+                  id="start-research-btn"
+                  className="search-btn"
+                  type="submit"
+                  disabled={submitting || isRunning || !topic.trim()}
+                >
+                  {submitting || isRunning
+                    ? <><span className="spin">⚙️</span> Researching…</>
+                    : <> 🚀 Research</>}
+                </button>
               </div>
-              <button
-                id="start-research-btn"
-                className="search-btn"
-                type="submit"
-                disabled={submitting || isRunning || !topic.trim()}
-              >
-                {submitting || isRunning
-                  ? <><span className="spin">⚙️</span> Researching…</>
-                  : <> 🚀 Research</>}
-              </button>
-            </div>
+            ) : (
+              <div className="search-box document-mode">
+                <Dropzone file={file} setFile={setFile} />
+                <button
+                  className="search-btn"
+                  type="submit"
+                  disabled={submitting || isRunning || !file}
+                >
+                  {submitting || isRunning
+                    ? <><span className="spin">⚙️</span> Analysing…</>
+                    : <> 📤 Analyse Document</>}
+                </button>
+              </div>
+            )}
 
             {/* API key toggle */}
             <div className="api-keys-section">
@@ -527,14 +708,14 @@ export default function App() {
               {showKeys && (
                 <div className="api-keys-fields">
                   <div className="api-key-field">
-                    <label htmlFor="openai-key-input">OpenAI API Key</label>
+                    <label htmlFor="gemini-key-input">Gemini API Key</label>
                     <input
-                      id="openai-key-input"
+                      id="gemini-key-input"
                       className="api-key-input"
                       type="password"
-                      placeholder="sk-..."
-                      value={openaiKey}
-                      onChange={e => setOpenaiKey(e.target.value)}
+                      placeholder="AIzaSy… (leave blank to use .env)"
+                      value={geminiKey}
+                      onChange={e => setGeminiKey(e.target.value)}
                     />
                   </div>
                   <div className="api-key-field">
@@ -543,7 +724,7 @@ export default function App() {
                       id="tavily-key-input"
                       className="api-key-input"
                       type="password"
-                      placeholder="tvly-..."
+                      placeholder="tvly-… (leave blank to use .env)"
                       value={tavilyKey}
                       onChange={e => setTavilyKey(e.target.value)}
                     />
@@ -561,37 +742,40 @@ export default function App() {
         </section>
 
         {/* Layout with sidebar */}
-        {(jobs.length > 0 || jobData) && (
+        {hasContent && (
           <div className="layout-with-sidebar">
-            {/* Main content area */}
+            {/* Main content */}
             <div>
               {/* Pipeline progress */}
-              {jobData && (
+              {threadData && (
                 <section className="pipeline-section fade-in">
                   <div className="section-title">
-                    {isRunning ? '⚙️ Pipeline Running…' : isDone ? '✅ Pipeline Complete' : '❌ Pipeline Failed'}
+                    {isRunning     ? '⚙️ Pipeline Running…'          : ''}
+                    {isAwaiting    ? '⏸ Awaiting Your Review'         : ''}
+                    {isCompleted   ? '✅ Pipeline Complete'           : ''}
+                    {isFailed      ? '❌ Pipeline Failed'             : ''}
                   </div>
                   <div className="pipeline-grid">
-                    {AGENTS.map(a => <AgentPipelineCard key={a.id} agent={a} agentStatus={agentStatus} />)}
+                    {STAGES.map(s => <PipelineCard key={s.id} stage={s} stageStatus={stageStatus} />)}
                   </div>
 
-                  {jobData.status === 'failed' && jobData.error && (
+                  {isFailed && threadData.error && (
                     <div className="error-banner" style={{ marginTop: 16 }}>
-                      ❌ {jobData.error}
+                      ❌ {threadData.error}
                     </div>
                   )}
                 </section>
               )}
 
-              {/* Results tabs */}
-              {isDone && (
+              {/* Tabs — show when any tab has content */}
+              {(threadData && TABS.length > 0) && (
                 <section className="results-section slide-up">
                   <div className="tabs">
                     {TABS.map(tab => (
                       <button
                         key={tab.id}
                         id={`tab-${tab.id}`}
-                        className={`tab-btn ${activeTab === tab.id ? 'active' : ''}`}
+                        className={`tab-btn ${activeTab === tab.id ? 'active' : ''} ${tab.id === 'checkpoint' && isAwaiting ? 'tab-checkpoint-active' : ''}`}
                         onClick={() => setActiveTab(tab.id)}
                       >
                         {tab.icon} {tab.label}
@@ -600,29 +784,76 @@ export default function App() {
                   </div>
 
                   <div className="tab-content">
-                    {activeTab === 'plan'      && <PlanTab plan={plan} />}
-                    {activeTab === 'findings'  && <FindingsTab summary={summary} />}
-                    {activeTab === 'factcheck' && <FactCheckTab factCheck={factCheck} />}
-                    {activeTab === 'sources'   && <SourcesTab sources={sources} />}
-                    {activeTab === 'report'    && <ReportTab report={report} />}
+                    {activeTab === 'plan' && <PlanTab plan={plan} />}
+                    {activeTab === 'sources' && <SourcesTab sources={rawSources} mode={threadData?.mode} />}
+                    {activeTab === 'checkpoint' && (
+                      isCompleted && finalReport
+                        ? (
+                          <div className="fade-in">
+                            <div className="card" style={{ marginBottom: 16, borderColor: 'rgba(16,185,129,0.4)' }}>
+                              <div className="card-header">
+                                <div className="card-icon" style={{ background: 'rgba(16,185,129,0.15)', color: '#10b981' }}>✅</div>
+                                <div className="card-title">Checkpoint Approved</div>
+                              </div>
+                              <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginBottom: 0 }}>
+                                {verificationRpt.length} findings were approved. See the Full Report tab.
+                              </p>
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                              {verificationRpt.map((f, i) => (
+                                <div key={i} className="finding-row" style={{ opacity: 0.75 }}>
+                                  <div className="finding-badges">
+                                    <span className={f.status === 'VERIFIED' ? 'status-badge verified' : f.status === 'WEAK_EVIDENCE' ? 'status-badge weak' : 'status-badge unsupported'}>
+                                      {f.status?.replace('_', ' ')}
+                                    </span>
+                                  </div>
+                                  <div style={{ flex: 1, fontSize: '0.88rem', color: 'var(--text-secondary)' }}>{f.claim}</div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )
+                        : (
+                          <CheckpointPanel
+                            verificationReport={verificationRpt}
+                            editedFindings={editedFindings}
+                            setEditedFindings={setEditedFindings}
+                            reviewerNotes={reviewerNotes}
+                            setReviewerNotes={setReviewerNotes}
+                            onApprove={handleApprove}
+                            approving={approving}
+                            sources={rawSources}
+                          />
+                        )
+                    )}
+                    {activeTab === 'report' && <ReportTab finalReport={finalReport} threadId={threadId} />}
                   </div>
                 </section>
               )}
             </div>
 
-            {/* Sidebar: previous jobs */}
+            {/* Sidebar */}
             <aside className="sidebar">
-              <div className="sidebar-title">📚 Recent Research</div>
-              {jobs.map(job => (
+              <div className="sidebar-title">📚 Thread History</div>
+              {threads.length === 0 && (
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>No threads yet.</div>
+              )}
+              {threads.map(t => (
                 <div
-                  key={job.job_id}
-                  className={`job-item ${job.job_id === activeJobId ? 'active' : ''}`}
-                  onClick={() => selectJob(job.job_id)}
+                  key={t.thread_id}
+                  className={`job-item ${t.thread_id === threadId ? 'active' : ''}`}
+                  onClick={() => selectThread(t.thread_id)}
                 >
-                  <div className="job-topic">{job.topic}</div>
+                  <div className="job-topic" title={t.thread_id}>
+                    {t.query_or_filename
+                      ? (t.query_or_filename.length > 40 ? t.query_or_filename.slice(0, 40) + '…' : t.query_or_filename)
+                      : t.thread_id.slice(0, 16) + '…'}
+                  </div>
                   <div className="job-meta">
-                    <span className={`status-dot ${job.status}`} />
-                    <span>{job.status}</span>
+                    <span className={`status-dot ${t.status}`} />
+                    <span className={`status-badge-pill ${t.status === 'awaiting_approval' ? 'awaiting' : t.status === 'completed' ? 'completed' : ''}`}>
+                      {t.status === 'awaiting_approval' ? '⏸ review' : t.status}
+                    </span>
                   </div>
                 </div>
               ))}
@@ -630,19 +861,19 @@ export default function App() {
           </div>
         )}
 
-        {/* Empty state when no research yet */}
-        {jobs.length === 0 && !jobData && (
+        {/* Empty state */}
+        {!hasContent && (
           <div className="empty-state fade-in">
             <div className="empty-icon">🔬</div>
             <h3 style={{ color: 'var(--text-primary)', marginBottom: 8 }}>Ready to research</h3>
-            <p>Enter any topic above and our 5-agent system will get to work.</p>
+            <p>Enter any topic above or upload a document to start the 4-stage LangGraph pipeline.</p>
           </div>
         )}
       </main>
 
       {/* Footer */}
       <footer className="footer">
-        Built with <span>ResearchMind</span> · Orchestrator → Web Searcher → Summarizer → Fact-Checker → Report Writer
+        Built with <span>ResearchMind</span> · Gatherer → Verifier → ⏸ Human Checkpoint → Writer
       </footer>
     </div>
   );

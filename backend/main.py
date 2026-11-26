@@ -1,28 +1,56 @@
+"""FastAPI server — Phase 2.
+Patches aiosqlite.Connection.is_alive for compatibility with langgraph-checkpoint-sqlite 2.x
+on aiosqlite 0.22.x, then uses AsyncSqliteSaver normally.
 """
-FastAPI server for the Multi-Agent Research Assistant.
-"""
+from __future__ import annotations
 
+import asyncio
 import os
 import uuid
-import asyncio
-from datetime import datetime
-from typing import Optional
-from fastapi import FastAPI, HTTPException, BackgroundTasks
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Dict
+
+# ── Compatibility patch ──────────────────────────────────────────────────────
+# langgraph-checkpoint-sqlite 2.0.x calls conn.is_alive() which was added
+# in aiosqlite 0.21+. If the method is missing, we patch it in.
+import aiosqlite as _aio
+if not hasattr(_aio.Connection, "is_alive"):
+    def _is_alive(self) -> bool:
+        return self._conn is not None
+    _aio.Connection.is_alive = _is_alive
+# ─────────────────────────────────────────────────────────────────────────────
+
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
 from dotenv import load_dotenv
 
 load_dotenv()
 
-from backend.agents import run_research_pipeline
+import backend.graph.workflow as _wf
+from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+from backend.graph.workflow import build_graph_with_checkpointer, DB_PATH
+from backend.schemas import ApproveRequest, ResearchRequest, ThreadStatusResponse
+
+UPLOADS_DIR = Path("backend/uploads")
+UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 
 # ---------------------------------------------------------------------------
-# App setup
+# Lifespan: open async SQLite connection once at startup
 # ---------------------------------------------------------------------------
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    async with AsyncSqliteSaver.from_conn_string(DB_PATH) as checkpointer:
+        _wf.research_graph = build_graph_with_checkpointer(checkpointer)
+        yield
+    _wf.research_graph = None
+
+
 app = FastAPI(
     title="Multi-Agent Research Assistant API",
-    description="5-agent research system: Orchestrator → Web Searcher → Summarizer → Fact-Checker → Report Writer",
-    version="1.0.0",
+    description="LangGraph 5-agent pipeline with SQLite persistence and HITL.",
+    version="2.0.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -34,128 +62,246 @@ app.add_middleware(
 )
 
 # ---------------------------------------------------------------------------
-# In-memory job store
+# Helpers
 # ---------------------------------------------------------------------------
-jobs: dict[str, dict] = {}
+
+def _get_graph():
+    if _wf.research_graph is None:
+        raise RuntimeError("Graph not initialised")
+    return _wf.research_graph
 
 
-# ---------------------------------------------------------------------------
-# Models
-# ---------------------------------------------------------------------------
-class ResearchRequest(BaseModel):
-    topic: str
-    openai_api_key: Optional[str] = None
-    tavily_api_key: Optional[str] = None
+def _snap_to_response(thread_id: str, snapshot) -> Dict:
+    vals = snapshot.values if snapshot else {}
+    next_nodes = list(snapshot.next) if snapshot and snapshot.next else []
+
+    if "writer" in next_nodes:
+        status = "awaiting_approval"
+    elif vals.get("final_report"):
+        status = "completed"
+    elif vals:
+        status = "running"
+    else:
+        status = "running"
+
+    return {
+        "thread_id": thread_id,
+        "mode": vals.get("mode", "research"),
+        "query_or_filename": vals.get("query_or_filename", ""),
+        "status": status,
+        "plan": vals.get("plan"),
+        "raw_sources": vals.get("raw_sources", []),
+        "extracted_findings": vals.get("extracted_findings", []),
+        "verification_report": vals.get("verification_report", []),
+        "final_report": vals.get("final_report"),
+    }
 
 
-class JobStatus(BaseModel):
-    job_id: str
-    status: str  # pending | running | completed | failed
-    topic: str
-    created_at: str
-    completed_at: Optional[str] = None
-    error: Optional[str] = None
-    result: Optional[dict] = None
-
-
-# ---------------------------------------------------------------------------
-# Background runner
-# ---------------------------------------------------------------------------
-async def _run_job(job_id: str, topic: str, openai_key: Optional[str], tavily_key: Optional[str]):
-    jobs[job_id]["status"] = "running"
-
-    # Override env vars if user supplied keys
-    if openai_key:
-        os.environ["OPENAI_API_KEY"] = openai_key
-        # Reset the cached client so it picks up the new key
-        import backend.agents as ag
-        ag._client = None
-    if tavily_key:
-        os.environ["TAVILY_API_KEY"] = tavily_key
-
-    try:
-        result = await run_research_pipeline(topic)
-        jobs[job_id]["status"] = "completed"
-        jobs[job_id]["result"] = result
-        jobs[job_id]["completed_at"] = datetime.utcnow().isoformat()
-    except Exception as e:
-        jobs[job_id]["status"] = "failed"
-        jobs[job_id]["error"] = str(e)
-        jobs[job_id]["completed_at"] = datetime.utcnow().isoformat()
-        print(f"[Job {job_id}] FAILED: {e}")
+def _make_config(thread_id: str, api_key: str | None = None,
+                 llm_provider: str | None = None,
+                 tavily_api_key: str | None = None) -> Dict:
+    cfg: Dict = {"thread_id": thread_id}
+    if api_key:
+        cfg["api_key"] = api_key
+    if llm_provider:
+        cfg["llm_provider"] = llm_provider
+    if tavily_api_key:
+        cfg["tavily_api_key"] = tavily_api_key
+    return {"configurable": cfg}
 
 
 # ---------------------------------------------------------------------------
-# Routes
+# Root / health
 # ---------------------------------------------------------------------------
+
 @app.get("/")
 async def root():
     return {
-        "message": "Multi-Agent Research Assistant API",
-        "version": "1.0.0",
-        "agents": ["Orchestrator", "WebSearcher", "Summarizer", "FactChecker", "ReportWriter"],
+        "message": "Multi-Agent Research Assistant API v2",
+        "version": "2.0.0",
+        "agents": ["gatherer", "verifier", "writer"],
     }
 
 
 @app.get("/health")
+@app.get("/api/health")
 async def health():
-    openai_ok = bool(os.getenv("OPENAI_API_KEY", "").startswith("sk-"))
-    tavily_ok = bool(os.getenv("TAVILY_API_KEY", "") and not os.getenv("TAVILY_API_KEY", "").startswith("tvly-..."))
+    """Health probe used by Docker HEALTHCHECK and Azure Container Apps."""
+    from backend.config import settings
+    provider = settings.LLM_PROVIDER
+    gemini_ok = bool(settings.GEMINI_API_KEY and len(settings.GEMINI_API_KEY) > 10)
+    openai_ok = bool(settings.OPENAI_API_KEY and settings.OPENAI_API_KEY.startswith("sk-"))
+    db_ok = Path(DB_PATH).parent.exists()
     return {
         "status": "ok",
+        "llm_provider": provider,
+        "gemini_configured": gemini_ok,
         "openai_configured": openai_ok,
-        "tavily_configured": tavily_ok,
-        "active_jobs": len([j for j in jobs.values() if j["status"] == "running"]),
+        "checkpoint_db_ready": db_ok,
+        "version": "2.0.0",
     }
+
+
+# ---------------------------------------------------------------------------
+# POST /api/start-research
+# ---------------------------------------------------------------------------
+
+async def _run_research(thread_id: str, topic: str, api_key: str | None,
+                        llm_provider: str | None, tavily_api_key: str | None) -> Dict:
+    graph = _get_graph()
+    initial_state = {
+        "thread_id": thread_id,
+        "mode": "research",
+        "query_or_filename": topic,
+        "raw_sources": [],
+        "extracted_findings": [],
+        "verification_report": [],
+        "human_feedback": "",
+        "is_approved": False,
+        "final_report": None,
+    }
+    config = _make_config(thread_id, api_key, llm_provider, tavily_api_key)
+    await graph.ainvoke(initial_state, config)
+    snapshot = await graph.aget_state(config)
+    return _snap_to_response(thread_id, snapshot)
+
+
+@app.post("/api/start-research", response_model=ThreadStatusResponse)
+async def start_research(req: ResearchRequest):
+    thread_id = str(uuid.uuid4())
+    return await _run_research(thread_id, req.topic, req.api_key, req.llm_provider, req.tavily_api_key)
 
 
 @app.post("/research", response_model=dict)
-async def start_research(req: ResearchRequest, background_tasks: BackgroundTasks):
-    if not req.topic or len(req.topic.strip()) < 3:
-        raise HTTPException(status_code=400, detail="Topic must be at least 3 characters.")
+async def legacy_start_research(req: ResearchRequest):
+    thread_id = str(uuid.uuid4())
+    result = await _run_research(thread_id, req.topic, req.api_key, req.llm_provider, req.tavily_api_key)
+    return {"job_id": thread_id, **result}
 
-    job_id = str(uuid.uuid4())
-    jobs[job_id] = {
-        "job_id": job_id,
-        "status": "pending",
-        "topic": req.topic.strip(),
-        "created_at": datetime.utcnow().isoformat(),
-        "completed_at": None,
-        "error": None,
-        "result": None,
+
+# ---------------------------------------------------------------------------
+# POST /api/start-document
+# ---------------------------------------------------------------------------
+
+@app.post("/api/start-document", response_model=ThreadStatusResponse)
+async def start_document(
+    file: UploadFile = File(...),
+    api_key: str = Form(default=""),
+    llm_provider: str = Form(default=""),
+    tavily_api_key: str = Form(default=""),
+):
+    ext = Path(file.filename).suffix.lower()
+    if ext not in {".pdf", ".txt", ".md"}:
+        raise HTTPException(status_code=400, detail="Only .pdf, .txt, and .md files are supported.")
+
+    thread_id = str(uuid.uuid4())
+    dest = UPLOADS_DIR / f"{thread_id}_{file.filename}"
+    contents = await file.read()
+    dest.write_bytes(contents)
+
+    graph = _get_graph()
+    initial_state = {
+        "thread_id": thread_id,
+        "mode": "document",
+        "query_or_filename": str(dest),
+        "raw_sources": [],
+        "extracted_findings": [],
+        "verification_report": [],
+        "human_feedback": "",
+        "is_approved": False,
+        "final_report": None,
     }
-
-    # Run in background so we can return the job_id immediately
-    background_tasks.add_task(
-        _run_job, job_id, req.topic.strip(), req.openai_api_key, req.tavily_api_key
-    )
-
-    return {"job_id": job_id, "status": "pending", "message": "Research pipeline started."}
+    config = _make_config(thread_id, api_key or None, llm_provider or None, tavily_api_key or None)
+    await graph.ainvoke(initial_state, config)
+    snapshot = await graph.aget_state(config)
+    return _snap_to_response(thread_id, snapshot)
 
 
-@app.get("/research/{job_id}", response_model=dict)
-async def get_job(job_id: str):
-    if job_id not in jobs:
-        raise HTTPException(status_code=404, detail="Job not found.")
-    return jobs[job_id]
+# ---------------------------------------------------------------------------
+# GET /api/status/{thread_id}
+# ---------------------------------------------------------------------------
+
+@app.get("/api/status/{thread_id}", response_model=ThreadStatusResponse)
+async def get_status(thread_id: str):
+    graph = _get_graph()
+    config = _make_config(thread_id)
+    snapshot = await graph.aget_state(config)
+    if not snapshot or not snapshot.values:
+        raise HTTPException(status_code=404, detail="Thread not found.")
+    return _snap_to_response(thread_id, snapshot)
+
+
+@app.get("/research/{thread_id}", response_model=dict)
+async def legacy_get_status(thread_id: str):
+    graph = _get_graph()
+    config = _make_config(thread_id)
+    snapshot = await graph.aget_state(config)
+    if not snapshot or not snapshot.values:
+        raise HTTPException(status_code=404, detail="Thread not found.")
+    return _snap_to_response(thread_id, snapshot)
+
+
+# ---------------------------------------------------------------------------
+# POST /api/approve
+# ---------------------------------------------------------------------------
+
+@app.post("/api/approve", response_model=ThreadStatusResponse)
+async def approve(req: ApproveRequest):
+    graph = _get_graph()
+    config = _make_config(req.thread_id)
+    snapshot = await graph.aget_state(config)
+    if not snapshot or not snapshot.values:
+        raise HTTPException(status_code=404, detail="Thread not found.")
+
+    update: Dict = {
+        "human_feedback": req.reviewer_notes,
+        "is_approved": req.is_approved,
+    }
+    if req.edited_findings is not None:
+        update["extracted_findings"] = req.edited_findings
+        sources_by_id = {s["source_id"]: s for s in snapshot.values.get("raw_sources", [])}
+        new_report = []
+        for f in req.edited_findings:
+            src = sources_by_id.get(f.get("source_id", ""), {})
+            content = src.get("content", "").lower()
+            claim = f.get("claim", "").lower()
+            vstatus = "VERIFIED" if claim in content else "WEAK_EVIDENCE"
+            conf = 0.9 if vstatus == "VERIFIED" else 0.5
+            reason = "Exact match in source" if vstatus == "VERIFIED" else "Claim not directly found in source"
+            new_report.append({
+                "id": f.get("id", ""),
+                "claim": f.get("claim", ""),
+                "source_id": f.get("source_id", ""),
+                "status": vstatus,
+                "confidence": conf,
+                "reason": reason,
+            })
+        update["verification_report"] = new_report
+
+    await graph.aupdate_state(config, update)
+    await graph.ainvoke(None, config)
+    snapshot = await graph.aget_state(config)
+    return _snap_to_response(req.thread_id, snapshot)
+
+
+# ---------------------------------------------------------------------------
+# GET /api/threads
+# ---------------------------------------------------------------------------
+
+@app.get("/api/threads")
+async def list_threads():
+    try:
+        import aiosqlite
+        async with aiosqlite.connect(DB_PATH) as db:
+            async with db.execute(
+                "SELECT DISTINCT thread_id FROM checkpoints ORDER BY rowid DESC"
+            ) as cur:
+                rows = await cur.fetchall()
+        return [{"thread_id": r[0]} for r in rows]
+    except Exception:
+        return []
 
 
 @app.get("/jobs")
-async def list_jobs():
-    return [
-        {
-            "job_id": j["job_id"],
-            "topic": j["topic"],
-            "status": j["status"],
-            "created_at": j["created_at"],
-        }
-        for j in sorted(jobs.values(), key=lambda x: x["created_at"], reverse=True)
-    ]
-
-
-@app.delete("/research/{job_id}")
-async def delete_job(job_id: str):
-    if job_id not in jobs:
-        raise HTTPException(status_code=404, detail="Job not found.")
-    del jobs[job_id]
-    return {"message": "Job deleted."}
+async def legacy_list_jobs():
+    return await list_threads()

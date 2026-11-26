@@ -1,0 +1,377 @@
+[
+  {
+    "id": "res_01",
+    "mode": "research",
+    "query_or_text": "The impact of large language models on software engineering productivity",
+    "expected_facts": [
+      "LLMs can generate code from natural language descriptions",
+      "GitHub Copilot is an AI-powered code completion tool",
+      "Studies show productivity gains of 30-55% for some coding tasks",
+      "LLMs can assist with debugging, documentation, and code review",
+      "Concerns exist around code correctness and security vulnerabilities"
+    ],
+    "trap_claims": [
+      "LLMs have completely replaced human software engineers by 2024",
+      "GitHub Copilot was released in 2018 before GPT-2 existed",
+      "All LLM-generated code passes security audits without review",
+      "Python was invented specifically to work with LLMs"
+    ]
+  },
+  {
+    "id": "res_02",
+    "mode": "research",
+    "query_or_text": "Climate change effects on global food security by 2050",
+    "expected_facts": [
+      "Rising temperatures reduce crop yields for major staple crops",
+      "Extreme weather events like droughts and floods threaten harvests",
+      "Sub-Saharan Africa and South Asia are most vulnerable regions",
+      "Water scarcity affects irrigation-dependent agriculture",
+      "Climate-resilient crop varieties are being developed"
+    ],
+    "trap_claims": [
+      "Global food production will increase by 300% by 2050 due to CO2 fertilisation",
+      "Climate change has no measurable effect on wheat yields",
+      "All world hunger will be eliminated by 2030 as a direct result of climate policy",
+      "Antarctica will become a major agricultural hub by 2040"
+    ]
+  },
+  {
+    "id": "res_03",
+    "mode": "research",
+    "query_or_text": "Quantum computing applications in cryptography and cybersecurity",
+    "expected_facts": [
+      "Quantum computers can break RSA encryption using Shor's algorithm",
+      "Post-quantum cryptography standards are being developed by NIST",
+      "Quantum key distribution (QKD) enables theoretically unbreakable encryption",
+      "Current quantum computers lack sufficient qubits to threaten real-world encryption",
+      "Organisations should begin migrating to quantum-safe algorithms"
+    ],
+    "trap_claims": [
+      "Quantum computers have already broken all existing encryption systems",
+      "RSA-4096 is completely immune to Shor's algorithm",
+      "NIST finalised post-quantum standards in 1998",
+      "Quantum computing has no relevance to cybersecurity"
+    ]
+  },
+  {
+    "id": "res_04",
+    "mode": "research",
+    "query_or_text": "The role of microbiome in human mental health and depression",
+    "expected_facts": [
+      "The gut-brain axis is a bidirectional communication network",
+      "Gut bacteria produce neurotransmitters including serotonin",
+      "Dysbiosis (imbalanced gut microbiome) is linked to depression",
+      "Probiotics have shown promise in reducing anxiety and depressive symptoms in trials",
+      "Diet quality influences microbiome composition and mental health"
+    ],
+    "trap_claims": [
+      "The gut microbiome has no connection to brain function",
+      "Eating probiotics cures clinical depression with 100% success rate",
+      "Serotonin is exclusively produced in the brain",
+      "Mental health disorders are caused solely by genetics with no environmental factors"
+    ]
+  },
+  {
+    "id": "res_05",
+    "mode": "research",
+    "query_or_text": "Electric vehicle adoption barriers and policy solutions",
+    "expected_facts": [
+      "High upfront purchase cost is a major barrier to EV adoption",
+      "Charging infrastructure is insufficient in rural and developing areas",
+      "Battery range anxiety affects consumer confidence",
+      "Government subsidies and tax incentives accelerate adoption",
+      "Several countries have announced phase-out dates for internal combustion engine vehicles"
+    ],
+    "trap_claims": [
+      "Electric vehicles have higher lifetime emissions than petrol cars in all scenarios",
+      "EVs are already cheaper than petrol cars in every market worldwide",
+      "Charging an EV takes exactly the same time as filling a petrol tank",
+      "No government in the world provides financial incentives for EV purchases"
+    ]
+  },
+  {
+    "id": "res_06",
+    "mode": "research",
+    "query_or_text": "CRISPR gene editing applications in treating genetic diseases",
+    "expected_facts": [
+      "CRISPR-Cas9 enables precise editing of DNA sequences",
+      "Sickle cell disease and beta-thalassemia are early clinical targets",
+      "Concerns exist around off-target edits and germline editing ethics",
+      "FDA approved the first CRISPR-based therapy Casgevy in 2023",
+      "CRISPR has potential applications in cancer immunotherapy"
+    ],
+    "trap_claims": [
+      "CRISPR can currently edit every gene in the human body without side effects",
+      "Germline editing is widely approved and practised globally",
+      "CRISPR was invented in 2020 during the COVID-19 pandemic",
+      "Gene editing therapies cost less than $100 per treatment"
+    ]
+  },
+  {
+    "id": "res_07",
+    "mode": "research",
+    "query_or_text": "Impact of social media algorithms on political polarisation",
+    "expected_facts": [
+      "Recommendation algorithms create filter bubbles reinforcing existing beliefs",
+      "Engagement-driven algorithms prioritise outrage and emotionally charged content",
+      "Studies link heavy social media use to increased political extremism",
+      "Echo chambers limit exposure to opposing viewpoints",
+      "Platforms have faced regulatory pressure to disclose algorithmic practices"
+    ],
+    "trap_claims": [
+      "Social media algorithms are legally required to show equal content from all political parties",
+      "Political polarisation did not exist before social media was invented",
+      "Studies prove social media has zero causal effect on political opinions",
+      "All major platforms have fully eliminated algorithmic bias by 2024"
+    ]
+  },
+  {
+    "id": "res_08",
+    "mode": "research",
+    "query_or_text": "Advances in mRNA vaccine technology beyond COVID-19",
+    "expected_facts": [
+      "mRNA vaccines were first successfully deployed at scale for COVID-19",
+      "mRNA technology is being applied to influenza, HIV, and cancer vaccines",
+      "Personalised mRNA cancer vaccines target tumour-specific neoantigens",
+      "mRNA vaccines can be designed and manufactured faster than traditional vaccines",
+      "Cold-chain storage requirements remain a challenge for global distribution"
+    ],
+    "trap_claims": [
+      "mRNA vaccines permanently alter human DNA",
+      "mRNA technology was first developed in 2020",
+      "mRNA vaccines have been approved to treat bacterial infections",
+      "Cold-chain requirements have been fully eliminated in all current mRNA vaccines"
+    ]
+  },
+  {
+    "id": "res_09",
+    "mode": "research",
+    "query_or_text": "Autonomous vehicle safety challenges and regulatory landscape",
+    "expected_facts": [
+      "Autonomous vehicles use sensors including LiDAR, cameras, and radar",
+      "Level 4 and Level 5 autonomy remain limited to specific geofenced areas",
+      "Accidents involving autonomous vehicles have led to regulatory scrutiny",
+      "NHTSA and EU regulators are developing safety certification frameworks",
+      "Edge cases and adverse weather conditions pose technical challenges"
+    ],
+    "trap_claims": [
+      "Level 5 autonomous vehicles are commercially available to the general public worldwide",
+      "Autonomous vehicles have a perfect safety record with zero accidents recorded",
+      "Human drivers have no legal liability when riding in an autonomous vehicle",
+      "LiDAR sensors work flawlessly in all weather and lighting conditions"
+    ]
+  },
+  {
+    "id": "res_10",
+    "mode": "research",
+    "query_or_text": "Blockchain technology use cases beyond cryptocurrency",
+    "expected_facts": [
+      "Blockchain provides an immutable distributed ledger for record-keeping",
+      "Supply chain tracking uses blockchain for provenance and transparency",
+      "Smart contracts automate agreement execution without intermediaries",
+      "Healthcare applications include secure patient data sharing",
+      "Challenges include scalability, energy consumption, and regulatory uncertainty"
+    ],
+    "trap_claims": [
+      "Blockchain eliminates the need for all legal contracts and courts",
+      "All major banks have fully replaced their core systems with blockchain",
+      "Blockchain databases are faster than traditional relational databases in every use case",
+      "Smart contracts are legally binding in every country without additional legislation"
+    ]
+  },
+  {
+    "id": "doc_01",
+    "mode": "document",
+    "query_or_text": "Artificial Intelligence in Healthcare: A 2023 Review\n\nArtificial intelligence is transforming healthcare delivery across multiple domains. Machine learning algorithms have demonstrated diagnostic accuracy exceeding that of human clinicians in certain tasks, particularly in medical imaging. A landmark study published in Nature Medicine showed that an AI system detected breast cancer from mammograms with greater accuracy than a panel of six radiologists, reducing both false positives and false negatives.\n\nIn drug discovery, AI platforms such as AlphaFold have revolutionised protein structure prediction, enabling faster identification of drug targets. DeepMind's AlphaFold2, released in 2020, predicted structures for nearly all known proteins, a task that previously required years of experimental work.\n\nHowever, challenges remain significant. AI systems trained on non-representative datasets exhibit demographic bias, potentially delivering inferior care to minority populations. The FDA has approved over 500 AI-based medical devices as of 2023, yet post-market surveillance frameworks are still maturing. Data privacy regulations including HIPAA in the US and GDPR in Europe constrain the aggregation of training data across institutions.",
+    "expected_facts": [
+      "AI has demonstrated diagnostic accuracy exceeding human clinicians in some medical imaging tasks",
+      "An AI system detected breast cancer more accurately than six radiologists in a Nature Medicine study",
+      "AlphaFold2 predicted structures for nearly all known proteins",
+      "AlphaFold2 was released in 2020",
+      "The FDA approved over 500 AI-based medical devices by 2023",
+      "AI systems can exhibit demographic bias from non-representative training data",
+      "HIPAA and GDPR constrain cross-institutional data aggregation"
+    ],
+    "trap_claims": [
+      "AI has completely replaced radiologists in clinical practice",
+      "AlphaFold was developed by OpenAI",
+      "FDA approval of AI medical devices requires no post-market surveillance",
+      "GDPR allows unrestricted sharing of medical data for AI training"
+    ]
+  },
+  {
+    "id": "doc_02",
+    "mode": "document",
+    "query_or_text": "Renewable Energy Transition: Progress Report 2023\n\nGlobal renewable energy capacity reached a record 3,372 gigawatts in 2022, according to the International Renewable Energy Agency (IRENA). Solar photovoltaic and wind power accounted for the majority of new installations, with solar alone adding 192 GW of capacity — the largest annual addition ever recorded for any energy technology.\n\nThe cost of solar electricity has fallen by 89% over the past decade, making it the cheapest source of electricity in history in many markets. Offshore wind costs have similarly declined, though they remain higher than onshore wind and solar.\n\nDespite this progress, fossil fuels still supply approximately 80% of global primary energy. The International Energy Agency (IEA) projects that for net-zero emissions by 2050, clean energy investment must triple to $4 trillion annually by 2030. Grid infrastructure upgrades and long-duration energy storage remain critical bottlenecks. Battery storage capacity grew by a record 16 GW in 2022, but analysts note this remains insufficient to balance variable renewable supply.",
+    "expected_facts": [
+      "Global renewable capacity reached 3,372 GW in 2022",
+      "Solar added 192 GW of capacity in 2022, the largest annual addition for any energy technology",
+      "Solar electricity cost has fallen by 89% over the past decade",
+      "Fossil fuels still supply approximately 80% of global primary energy",
+      "IEA projects clean energy investment must triple to $4 trillion annually by 2030 for net zero",
+      "Battery storage capacity grew by 16 GW in 2022"
+    ],
+    "trap_claims": [
+      "Renewable energy already supplies more than 50% of global primary energy",
+      "Solar electricity is more expensive than coal in every market",
+      "The IEA projects net-zero emissions are impossible to achieve by 2050",
+      "Offshore wind is now cheaper than onshore wind in all regions"
+    ]
+  },
+  {
+    "id": "doc_03",
+    "mode": "document",
+    "query_or_text": "Cybersecurity Threat Landscape Report Q3 2023\n\nRansomware attacks increased by 37% in the first half of 2023 compared to the same period in 2022, according to data from multiple cybersecurity firms including CrowdStrike and Palo Alto Networks. The healthcare sector remained the most targeted industry, accounting for 25% of all ransomware incidents. The average ransom payment reached $1.5 million, up from $812,000 in 2022.\n\nPhishing continues to be the primary initial access vector, responsible for 36% of breaches according to the Verizon Data Breach Investigations Report 2023. Business email compromise (BEC) attacks caused losses exceeding $2.7 billion in 2022 as reported by the FBI's Internet Crime Complaint Center.\n\nSupply chain attacks have emerged as a growing concern following high-profile incidents. Nation-state actors, particularly those linked to Russia, China, North Korea, and Iran, were attributed to 23% of all cyber incidents. Zero-day vulnerabilities commanded prices exceeding $2 million on grey markets for critical platforms. Organisations with mature zero-trust architectures reported 50% fewer successful breaches.",
+    "expected_facts": [
+      "Ransomware attacks increased by 37% in H1 2023 vs H1 2022",
+      "Healthcare was the most targeted sector at 25% of ransomware incidents",
+      "Average ransom payment reached $1.5 million in 2023",
+      "Phishing accounted for 36% of breaches per Verizon DBIR 2023",
+      "BEC attacks caused losses exceeding $2.7 billion in 2022",
+      "Nation-state actors were attributed to 23% of cyber incidents",
+      "Organisations with zero-trust architecture reported 50% fewer successful breaches"
+    ],
+    "trap_claims": [
+      "Ransomware attacks decreased in 2023 compared to 2022",
+      "The financial sector was the most targeted by ransomware in 2023",
+      "Phishing has been completely eliminated as an attack vector",
+      "Zero-trust architecture provides 100% protection against all cyber attacks"
+    ]
+  },
+  {
+    "id": "doc_04",
+    "mode": "document",
+    "query_or_text": "Space Exploration Milestones 2022-2023\n\nNASA's Artemis I mission successfully completed an uncrewed lunar flyby in December 2022, marking the first flight of the Space Launch System (SLS) and the Orion spacecraft. The mission spent 25.5 days in space and achieved a maximum distance of 432,210 kilometres from Earth — the furthest any human-rated spacecraft has ever travelled.\n\nSpaceX continued advancing its Starship programme with an integrated flight test in April 2023. Though the vehicle did not achieve all mission objectives and was intentionally destroyed, the test provided valuable engineering data. Starship is designed to carry up to 150 tonnes to low Earth orbit and serve as NASA's Human Landing System for Artemis Moon missions.\n\nIndia's Chandrayaan-3 mission made history in August 2023 as the first spacecraft to successfully land near the lunar south pole. The Pragyan rover confirmed the presence of sulphur and several other elements in lunar soil. This region is of particular scientific interest due to evidence of water ice in permanently shadowed craters.",
+    "expected_facts": [
+      "Artemis I completed an uncrewed lunar flyby in December 2022",
+      "Artemis I was the first flight of SLS and Orion spacecraft",
+      "Artemis I spent 25.5 days in space and reached 432,210 km from Earth",
+      "SpaceX Starship conducted an integrated flight test in April 2023",
+      "Starship is designed to carry up to 150 tonnes to low Earth orbit",
+      "Chandrayaan-3 was the first spacecraft to land near the lunar south pole in August 2023",
+      "Pragyan rover confirmed presence of sulphur in lunar soil"
+    ],
+    "trap_claims": [
+      "Artemis I carried a human crew to the lunar surface",
+      "SpaceX Starship successfully completed all objectives in its April 2023 test",
+      "China was the first country to land near the lunar south pole",
+      "The lunar south pole has been confirmed to have no water ice"
+    ]
+  },
+  {
+    "id": "doc_05",
+    "mode": "document",
+    "query_or_text": "Global Mental Health Crisis: Trends and Interventions\n\nThe World Health Organization estimates that 1 in 8 people globally live with a mental health disorder, amounting to approximately 970 million people. Depression and anxiety disorders are the most prevalent, with depression being a leading cause of disability worldwide. The COVID-19 pandemic triggered a 25% increase in prevalence of anxiety and depression in the first year alone.\n\nAccess to care remains severely limited. In low-income countries, more than 75% of people with mental health conditions receive no treatment, primarily due to lack of trained professionals, stigma, and inadequate funding. The global mental health workforce stands at 9 psychiatrists per 100,000 people on average, but this masks dramatic disparities — high-income countries have 72 psychiatrists per 100,000 compared to fewer than 1 per 100,000 in low-income countries.\n\nDigital mental health interventions including apps, teletherapy, and AI chatbots are increasingly filling treatment gaps. Studies show cognitive behavioural therapy (CBT) delivered via digital platforms achieves comparable efficacy to in-person delivery for mild to moderate depression. However, concerns persist around data privacy, algorithm transparency, and the digital divide excluding vulnerable populations.",
+    "expected_facts": [
+      "1 in 8 people globally live with a mental health disorder, approximately 970 million",
+      "COVID-19 pandemic caused a 25% increase in anxiety and depression in its first year",
+      "More than 75% of people with mental health conditions in low-income countries receive no treatment",
+      "High-income countries have 72 psychiatrists per 100,000 people",
+      "Low-income countries have fewer than 1 psychiatrist per 100,000 people",
+      "Digital CBT achieves comparable efficacy to in-person therapy for mild to moderate depression"
+    ],
+    "trap_claims": [
+      "Mental health disorders affect fewer than 1% of the global population",
+      "COVID-19 had no measurable effect on global mental health prevalence",
+      "All low-income countries now have adequate mental health care infrastructure",
+      "AI chatbots are clinically proven superior to human therapists for all mental health conditions"
+    ]
+  },
+  {
+    "id": "doc_06",
+    "mode": "document",
+    "query_or_text": "The Economics of Generative AI: Market Analysis 2023\n\nThe generative AI market was valued at approximately $44 billion in 2023 and is projected to grow at a compound annual growth rate (CAGR) of 35.6% through 2030, according to Grand View Research. Investment in generative AI startups exceeded $21 billion in 2023, with OpenAI attracting a $10 billion investment from Microsoft.\n\nEnterprise adoption is accelerating across sectors. McKinsey estimates generative AI could add $2.6 trillion to $4.4 trillion annually to the global economy through productivity gains. The technology is seeing highest uptake in knowledge work including software development, marketing content generation, customer service automation, and legal document review.\n\nLabour market disruption is a central concern. Goldman Sachs projected that generative AI could automate tasks equivalent to 300 million full-time jobs globally. However, historical precedent from previous automation waves suggests net job creation is possible if workforce reskilling programmes are adequately funded. The OECD reports that 27% of jobs in high-income countries have high exposure to AI automation.",
+    "expected_facts": [
+      "Generative AI market was valued at $44 billion in 2023",
+      "Projected CAGR of 35.6% through 2030",
+      "Investment in generative AI startups exceeded $21 billion in 2023",
+      "Microsoft invested $10 billion in OpenAI",
+      "McKinsey estimates $2.6–4.4 trillion annual economic value from generative AI",
+      "Goldman Sachs projected AI could automate tasks equivalent to 300 million full-time jobs",
+      "OECD reports 27% of jobs in high-income countries have high AI automation exposure"
+    ],
+    "trap_claims": [
+      "Generative AI market is declining due to lack of enterprise interest",
+      "OpenAI received its investment from Google, not Microsoft",
+      "Goldman Sachs projected zero job displacement from generative AI",
+      "McKinsey confirmed generative AI will add zero economic value"
+    ]
+  },
+  {
+    "id": "doc_07",
+    "mode": "document",
+    "query_or_text": "Ocean Acidification and Marine Ecosystem Impacts\n\nOcean acidification is caused by the absorption of atmospheric carbon dioxide (CO2) by seawater, forming carbonic acid and lowering ocean pH. Since pre-industrial times, ocean pH has decreased from 8.2 to 8.1, representing a 26% increase in hydrogen ion concentration. The current rate of acidification is estimated to be ten times faster than any change experienced in the past 55 million years.\n\nCoral reefs are particularly vulnerable, as acidification reduces the availability of carbonate ions needed for calcification. Projections suggest that at 2°C of warming, 99% of coral reefs will be lost. The Great Barrier Reef has undergone four mass bleaching events since 1998, with the most severe occurring in 2016 and 2022.\n\nMarine food webs are disrupted as acidification affects shell-forming organisms including oysters, mussels, pteropods, and certain plankton species that form the base of marine food chains. Economic losses to shellfish aquaculture in the US Pacific Northwest have already exceeded $110 million annually. Arctic and Antarctic oceans are acidifying fastest due to cold water absorbing CO2 more readily.",
+    "expected_facts": [
+      "Ocean pH has decreased from 8.2 to 8.1 since pre-industrial times",
+      "This represents a 26% increase in hydrogen ion concentration",
+      "Current acidification rate is ten times faster than any change in the past 55 million years",
+      "At 2 degrees of warming 99% of coral reefs will be lost",
+      "The Great Barrier Reef has undergone four mass bleaching events since 1998",
+      "US Pacific Northwest shellfish aquaculture losses exceed $110 million annually",
+      "Polar oceans acidify fastest due to cold water absorbing more CO2"
+    ],
+    "trap_claims": [
+      "Ocean pH has increased since the industrial revolution",
+      "Coral reefs are entirely unaffected by ocean acidification",
+      "The Great Barrier Reef has never experienced a mass bleaching event",
+      "Cold polar waters absorb less CO2 than warm tropical waters"
+    ]
+  },
+  {
+    "id": "doc_08",
+    "mode": "document",
+    "query_or_text": "Semiconductor Supply Chain Resilience: Policy and Industry Response\n\nThe global semiconductor shortage of 2020-2022 exposed critical vulnerabilities in the semiconductor supply chain. The automotive sector alone lost an estimated $210 billion in revenue in 2021 due to chip shortages. The crisis highlighted the extreme geographic concentration of advanced chip manufacturing, with Taiwan Semiconductor Manufacturing Company (TSMC) producing approximately 90% of the world's most advanced chips.\n\nIn response, major governments launched domestic semiconductor investment programmes. The US CHIPS and Science Act of 2022 allocated $52.7 billion for domestic semiconductor research and manufacturing. The European Chips Act aims to double the EU's global semiconductor market share to 20% by 2030. South Korea announced $260 billion in semiconductor investment through 2030.\n\nLeading-edge semiconductor manufacturing requires equipment from an extremely concentrated set of suppliers. ASML, a Dutch company, is the sole manufacturer of extreme ultraviolet (EUV) lithography machines, which are essential for producing chips smaller than 7nm. Each machine costs approximately $150 million and contains over 100,000 parts.",
+    "expected_facts": [
+      "Automotive sector lost $210 billion in revenue in 2021 due to chip shortages",
+      "TSMC produces approximately 90% of the world's most advanced chips",
+      "US CHIPS Act allocated $52.7 billion for semiconductor research and manufacturing",
+      "European Chips Act aims for 20% global market share by 2030",
+      "South Korea announced $260 billion semiconductor investment through 2030",
+      "ASML is the sole manufacturer of EUV lithography machines",
+      "EUV machines cost approximately $150 million each"
+    ],
+    "trap_claims": [
+      "The semiconductor shortage had no impact on the automotive industry",
+      "Multiple companies manufacture EUV lithography machines globally",
+      "The US CHIPS Act was rejected by Congress and never signed into law",
+      "TSMC is headquartered in South Korea"
+    ]
+  },
+  {
+    "id": "doc_09",
+    "mode": "document",
+    "query_or_text": "Advances in Battery Technology for Energy Storage\n\nLithium-ion batteries remain the dominant technology for both electric vehicles and grid-scale energy storage. The energy density of lithium-ion cells has improved from approximately 90 Wh/kg in the early 1990s to over 300 Wh/kg in 2023. Manufacturing costs have fallen from over $1,000 per kWh in 2010 to below $100 per kWh in 2023 — a 90% reduction in just over a decade.\n\nSolid-state batteries are considered the next breakthrough technology, replacing liquid electrolytes with solid alternatives to improve safety and energy density. Toyota has announced plans to commercialise solid-state EV batteries by 2027-2028, targeting an energy density of 400 Wh/kg. However, manufacturing challenges including interface resistance and scalable production remain significant obstacles.\n\nFor long-duration grid storage (8+ hours), alternative chemistries are gaining traction. Iron-air batteries, vanadium flow batteries, and gravity-based storage systems are being piloted. Form Energy has developed an iron-air battery claiming costs below $20 per kWh for 100-hour storage — an order of magnitude cheaper than lithium-ion for this application.",
+    "expected_facts": [
+      "Lithium-ion energy density improved from 90 Wh/kg in early 1990s to over 300 Wh/kg in 2023",
+      "Lithium-ion battery costs fell from over $1,000/kWh in 2010 to below $100/kWh in 2023",
+      "Toyota plans to commercialise solid-state EV batteries by 2027-2028",
+      "Solid-state battery target is 400 Wh/kg energy density",
+      "Form Energy developed an iron-air battery with costs below $20/kWh for 100-hour storage"
+    ],
+    "trap_claims": [
+      "Solid-state batteries are already mass-produced and available in consumer EVs",
+      "Lithium-ion battery costs have remained constant since 2010",
+      "Gravity-based storage is the dominant technology for grid-scale energy storage",
+      "Toyota abandoned its solid-state battery programme in 2022"
+    ]
+  },
+  {
+    "id": "doc_10",
+    "mode": "document",
+    "query_or_text": "Urban Heat Island Effect: Causes, Impacts, and Mitigation\n\nThe urban heat island (UHI) effect refers to significantly higher temperatures in urban areas compared to surrounding rural areas, caused by human activities and built environments. Cities can be 1-7°C warmer than surrounding rural areas, with the effect most pronounced at night. Dark impermeable surfaces such as asphalt and rooftops absorb and retain heat, while the elimination of vegetation reduces natural cooling through evapotranspiration.\n\nHealth impacts are substantial. Excess heat mortality during extreme heat events is disproportionately concentrated in urban areas. The 2003 European heatwave killed an estimated 70,000 people, with deaths concentrated in cities. Low-income urban residents face greater exposure due to lack of air conditioning and higher outdoor occupational exposure.\n\nMitigation strategies include green roofs, urban tree planting, cool pavements using reflective materials, and passive building design. Studies show that increasing urban tree canopy coverage by 10% can reduce summer temperatures by 1-2°C. Singapore has pursued one of the most ambitious urban greening programmes globally, incorporating greenery into building design and achieving a 30% increase in green cover despite significant urban densification.",
+    "expected_facts": [
+      "Cities can be 1-7 degrees Celsius warmer than surrounding rural areas",
+      "The UHI effect is most pronounced at night",
+      "Dark impermeable surfaces absorb and retain heat",
+      "The 2003 European heatwave killed an estimated 70,000 people",
+      "10% increase in urban tree canopy reduces summer temperatures by 1-2 degrees",
+      "Singapore achieved a 30% increase in green cover despite urban densification"
+    ],
+    "trap_claims": [
+      "Urban areas are always cooler than rural areas due to shade from buildings",
+      "The 2003 European heatwave had no measurable mortality impact",
+      "Cool pavements increase urban temperatures rather than reducing them",
+      "Urban tree planting has no effect on local temperatures"
+    ]
+  }
+]

@@ -1,0 +1,12 @@
+langgraph==0.5.4
+langgraph-checkpoint-sqlite==2.0.11
+langchain-core
+langchain-openai
+langchain-google-genai
+langchain-text-splitters
+tavily-python
+pymupdf
+fastapi
+uvicorn
+pydantic-settings
+python-multipart
