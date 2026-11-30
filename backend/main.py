@@ -277,12 +277,15 @@ async def start_document(
 @app.get("/api/status/{thread_id}", response_model=ThreadStatusResponse)
 async def get_status(thread_id: str):
     config = _make_config(thread_id)
-    # Try research graph first, then exhaustive
     graph = _get_graph()
     snapshot = await graph.aget_state(config)
     if not snapshot or not snapshot.values:
         graph = _get_exhaustive_graph()
         snapshot = await graph.aget_state(config)
+    elif snapshot.values.get("mode") == "exhaustive" or snapshot.values.get("doc_mode") == "exhaustive":
+        graph = _get_exhaustive_graph()
+        snapshot = await graph.aget_state(config)
+
     if not snapshot or not snapshot.values:
         raise HTTPException(status_code=404, detail="Thread not found.")
     return _snap_to_response(thread_id, snapshot)
@@ -296,6 +299,10 @@ async def legacy_get_status(thread_id: str):
     if not snapshot or not snapshot.values:
         graph = _get_exhaustive_graph()
         snapshot = await graph.aget_state(config)
+    elif snapshot.values.get("mode") == "exhaustive" or snapshot.values.get("doc_mode") == "exhaustive":
+        graph = _get_exhaustive_graph()
+        snapshot = await graph.aget_state(config)
+
     if not snapshot or not snapshot.values:
         raise HTTPException(status_code=404, detail="Thread not found.")
     return _snap_to_response(thread_id, snapshot)
@@ -315,6 +322,10 @@ async def approve(req: ApproveRequest):
     if not snapshot or not snapshot.values:
         graph = _get_exhaustive_graph()
         snapshot = await graph.aget_state(config)
+    elif snapshot.values.get("mode") == "exhaustive" or snapshot.values.get("doc_mode") == "exhaustive":
+        graph = _get_exhaustive_graph()
+        snapshot = await graph.aget_state(config)
+
     if not snapshot or not snapshot.values:
         raise HTTPException(status_code=404, detail="Thread not found.")
 

@@ -13,7 +13,7 @@ research / RAG flow is never touched.
 """
 from __future__ import annotations
 
-from langgraph.graph import StateGraph, END
+from langgraph.graph import StateGraph, START, END
 
 from .exhaustive_state import ExhaustiveState
 from .exhaustive_nodes import exhaustive_extractor_node, citation_verifier_node
@@ -42,7 +42,7 @@ def build_exhaustive_graph(checkpointer):
     builder.add_node("citation_verifier", citation_verifier_node)
     builder.add_node("writer", writer_node)
 
-    builder.set_entry_point("exhaustive_extractor")
+    builder.add_edge(START, "exhaustive_extractor")
     builder.add_edge("exhaustive_extractor", "citation_verifier")
     builder.add_edge("citation_verifier", "writer")
     builder.add_edge("writer", END)

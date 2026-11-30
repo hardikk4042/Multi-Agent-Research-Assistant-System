@@ -1,0 +1,594 @@
+[
+  {
+    "id": "fact_p01_1",
+    "exact_sentence": "Veltrix Dynamics was founded in Wilmington, Delaware on October 12, 2014.",
+    "page": 1,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p01_2",
+    "exact_sentence": "The company initiated operations with an angel funding round of $3.5 million led by Horizon Ventures.",
+    "page": 1,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p01_3",
+    "exact_sentence": "Dr. Elena Vance was appointed as the founding Chief Executive Officer in November 2014.",
+    "page": 1,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p02_1",
+    "exact_sentence": "In 2015, Veltrix Dynamics secured patent US-9842104-B2 for its adaptive multi-core thermal dissipation architecture.",
+    "page": 2,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p02_2",
+    "exact_sentence": "The engineering headquarters expanded to Cambridge, Massachusetts, occupying 42,000 square feet.",
+    "page": 2,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p02_3",
+    "exact_sentence": "Initial enterprise software licenses were deployed across 18 Fortune 500 automotive manufacturers.",
+    "page": 2,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p03_1",
+    "exact_sentence": "Veltrix Dynamics recorded annual cloud infrastructure revenue of $412.5 million in fiscal year 2021.",
+    "page": 3,
+    "category": "near_duplicate",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p03_2",
+    "exact_sentence": "Operating expenditures for the software platform reached $89.4 million during the 2021 fiscal cycle.",
+    "page": 3,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p03_3",
+    "exact_sentence": "The customer retention rate for tier-one enterprise subscriptions stood at 96.4% in December 2021.",
+    "page": 3,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p04_1",
+    "exact_sentence": "Total headcount across international subsidiaries surpassed 2,450 full-time employees by mid-2022.",
+    "page": 4,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p04_2",
+    "exact_sentence": "The European data processing hub in Frankfurt achieved ISO-27001 security certification in August 2022.",
+    "page": 4,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_boundary_p04",
+    "exact_sentence": "In Q4 2022, Veltrix Dynamics commenced construction of the Nevada gigawatt assembly facility with an initial capital allotment of $340 million.",
+    "page": 4,
+    "category": "boundary",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_boundary_p05",
+    "exact_sentence": "The Nevada gigawatt assembly facility reached complete structural commissioning on March 14, 2023, under budget by $18.5 million.",
+    "page": 5,
+    "category": "boundary",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p05_2",
+    "exact_sentence": "Solar photovoltaic generation at the Nevada site supplied 84% of internal manufacturing electricity.",
+    "page": 5,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p05_3",
+    "exact_sentence": "Lithium extraction recycling pilot systems achieved a 91.2% purity recovery benchmark during testing.",
+    "page": 5,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p06_1",
+    "exact_sentence": "Total commercial deliveries of automated robotics reached 1,280 units in early 2023.",
+    "page": 6,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p06_2",
+    "exact_sentence": "Average delivery lead time for enterprise customers was reduced from 84 days to 38 days.",
+    "page": 6,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p06_3",
+    "exact_sentence": "Customer satisfaction scores increased to 4.8 out of 5 across all active service contracts.",
+    "page": 6,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p07_1",
+    "exact_sentence": "Veltrix Dynamics recorded annual cloud infrastructure revenue of $584.2 million in fiscal year 2022.",
+    "page": 7,
+    "category": "near_duplicate",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p07_2",
+    "exact_sentence": "International sales accounted for 37.8% of aggregate revenue in 2022, led by the Asia-Pacific region.",
+    "page": 7,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p07_3",
+    "exact_sentence": "Cash reserves and liquid equivalents totaled $1.15 billion at the close of fiscal year 2022.",
+    "page": 7,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p08_1",
+    "exact_sentence": "The artificial intelligence research division published 14 peer-reviewed papers at NeurIPS and ICML in 2023.",
+    "page": 8,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p08_2",
+    "exact_sentence": "Compute cluster cluster-B achieved a continuous uptime reliability score of 99.982% throughout 2023.",
+    "page": 8,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p08_3",
+    "exact_sentence": "Network latency between the Tokyo and Singapore data nodes was optimized to 31.4 milliseconds.",
+    "page": 8,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p09_1",
+    "exact_sentence": "Veltrix Dynamics announced a strategic joint venture with Nordic Power Systems in January 2024.",
+    "page": 9,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p09_2",
+    "exact_sentence": "The joint venture established a dedicated $120 million revolving credit facility for microgrid projects.",
+    "page": 9,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p09_3",
+    "exact_sentence": "Six high-voltage distribution substations were deployed across Sweden and Norway during Q1 2024.",
+    "page": 9,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p10_1",
+    "exact_sentence": "Water recycling filtration closed-loop efficiency reached 97.4% across all battery testing labs in 2024.",
+    "page": 10,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p10_2",
+    "exact_sentence": "Zero-landfill certification was awarded to the Austin, Texas manufacturing plant in February 2024.",
+    "page": 10,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p10_3",
+    "exact_sentence": "Industrial hazardous waste volumes decreased by 44% year-over-year in the battery development sector.",
+    "page": 10,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p11_1",
+    "exact_sentence": "The company successfully completed a corporate green bond offering of $500 million maturing in 2034.",
+    "page": 11,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p11_2",
+    "exact_sentence": "The bond coupon was fixed at 4.25% per annum, attracting an order book oversubscribed by 3.8 times.",
+    "page": 11,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p11_3",
+    "exact_sentence": "Net proceeds from the green bond were ring-fenced exclusively for grid-scale energy storage expansion.",
+    "page": 11,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p12_scanned_1",
+    "exact_sentence": "Autonomous drone delivery trials covered 45,000 nautical miles across coastal logistics routes.",
+    "page": 12,
+    "category": "scanned_image",
+    "is_scanned": true,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p12_scanned_2",
+    "exact_sentence": "Federal Aviation Administration certification waiver 107-B was granted on June 8, 2024.",
+    "page": 12,
+    "category": "scanned_image",
+    "is_scanned": true,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p12_scanned_3",
+    "exact_sentence": "Battery recharge cycle turnaround averaged 14 minutes per delivery aircraft.",
+    "page": 12,
+    "category": "scanned_image",
+    "is_scanned": true,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p13_1",
+    "exact_sentence": "Veltrix Dynamics expanded its enterprise cybersecurity warranty coverage to $25 million per incident.",
+    "page": 13,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p13_2",
+    "exact_sentence": "Over 480,000 endpoint telemetry agents were actively managed by the SecOps console by July 2024.",
+    "page": 13,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p13_3",
+    "exact_sentence": "Mean time to detect simulated intrusion attempts decreased to 4.2 minutes across tested environments.",
+    "page": 13,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p14_1",
+    "exact_sentence": "Employee tuition reimbursement grants benefited 320 staff members across STEM graduate programs.",
+    "page": 14,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p14_2",
+    "exact_sentence": "Internal apprenticeship cohorts achieved a 92% transition rate into full-time engineering roles.",
+    "page": 14,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p14_3",
+    "exact_sentence": "The global paid parental leave policy was standardized at 20 fully compensated weeks in 2024.",
+    "page": 14,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p15_1",
+    "exact_sentence": "Hardware acceleration modules based on RISC-V achieved 2.4 times higher energy efficiency in edge deployments.",
+    "page": 15,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p15_2",
+    "exact_sentence": "Over 250,000 custom ASIC chips were fabricated using a 7-nanometer process node at TSMC.",
+    "page": 15,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p15_3",
+    "exact_sentence": "Thermal dissipation heat pipe redesign decreased peak core temperatures by 11.8 degrees Celsius.",
+    "page": 15,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p16_1",
+    "exact_sentence": "Veltrix Dynamics established its Latin American regional headquarters in São Paulo, Brazil in August 2024.",
+    "page": 16,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p16_2",
+    "exact_sentence": "Initial local contracts secured agreements with 4 Brazilian telecommunications providers.",
+    "page": 16,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p16_3",
+    "exact_sentence": "Regional infrastructure investments committed $45 million over an initial three-year execution horizon.",
+    "page": 16,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p17_1",
+    "exact_sentence": "Containerized microgrid battery packs achieved a cycle life exceeding 6,000 full depth-of-discharge cycles.",
+    "page": 17,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p17_2",
+    "exact_sentence": "Levelized cost of storage dropped to $0.068 per kilowatt-hour under continuous daily dispatch simulations.",
+    "page": 17,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p17_3",
+    "exact_sentence": "Field deployment of 80 megawatt-hours in Arizona demonstrated zero thermal runaway events during peak summer heat.",
+    "page": 17,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p18_1",
+    "exact_sentence": "Veltrix Dynamics achieved carbon-neutral operational status across Scope 1 emissions in September 2024.",
+    "page": 18,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p18_2",
+    "exact_sentence": "Third-party validation was certified by Bureau Veritas following a comprehensive six-month on-site audit.",
+    "page": 18,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p18_3",
+    "exact_sentence": "Corporate fleet electrification reached 78% of all commercial passenger vehicles by Q3 2024.",
+    "page": 18,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_needle_p19",
+    "exact_sentence": "Proprietary quantum encryption key exchange latency was clocked at 1.42 milliseconds across a 120-kilometer fiber testbed.",
+    "page": 19,
+    "category": "needle",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p19_2",
+    "exact_sentence": "The quantum physics division registered 7 provisional patents protecting photonic entanglement routing.",
+    "page": 19,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p19_3",
+    "exact_sentence": "Cryogenic cooling units maintained detector sensors at 0.85 Kelvin with zero fluid loss over 90 days.",
+    "page": 19,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p20_1",
+    "exact_sentence": "The company's open-source machine learning library reached 2.8 million downloads on GitHub in October 2024.",
+    "page": 20,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p20_2",
+    "exact_sentence": "Active external code contributors grew to 1,450 developers across 48 countries.",
+    "page": 20,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p20_3",
+    "exact_sentence": "The technical documentation site attracted an average of 420,000 unique monthly visitors.",
+    "page": 20,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p21_1",
+    "exact_sentence": "Consolidated gross profit margin reached 52.4% in the third quarter of fiscal year 2024.",
+    "page": 21,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p21_2",
+    "exact_sentence": "Free cash flow generation for the nine-month period ending September 30, 2024 totaled $318 million.",
+    "page": 21,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p21_3",
+    "exact_sentence": "The Board of Directors authorized an initial share repurchase program of up to $150 million.",
+    "page": 21,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p22_1",
+    "exact_sentence": "Supply chain supplier risk audits evaluated 240 Tier-1 component vendors for compliance with human rights standards.",
+    "page": 22,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p22_2",
+    "exact_sentence": "Critical dual-sourcing redundancy was established for 94% of single-source electronic subassemblies.",
+    "page": 22,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p22_3",
+    "exact_sentence": "Average inventory carrying duration was lowered to 26 days across international distribution centers.",
+    "page": 22,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p23_1",
+    "exact_sentence": "Veltrix Dynamics received the 2024 World Technology Pioneer award from the Global Clean Energy Forum.",
+    "page": 23,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p23_2",
+    "exact_sentence": "The chief technology officer delivered the opening keynote on decentralized grid intelligence in Zurich.",
+    "page": 23,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p23_3",
+    "exact_sentence": "Over 85 enterprise media outlets published feature profiles examining the Veltrix energy software architecture.",
+    "page": 23,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p24_1",
+    "exact_sentence": "Long-term revenue guidance for fiscal year 2025 was projected in the range of $1.85 billion to $1.95 billion.",
+    "page": 24,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p24_2",
+    "exact_sentence": "Capital expenditure projections for fiscal year 2025 were estimated at $280 million to support automated fab lines.",
+    "page": 24,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "fact_p24_3",
+    "exact_sentence": "The audited annual report was officially approved and submitted by the executive committee on November 20, 2024.",
+    "page": 24,
+    "category": "standard",
+    "is_scanned": false,
+    "is_trap": false
+  },
+  {
+    "id": "trap_fabricated_01",
+    "exact_sentence": "Veltrix Dynamics revenue in 2023 was $9.9 billion.",
+    "page": null,
+    "category": "fabricated_trap",
+    "is_scanned": false,
+    "is_trap": true
+  },
+  {
+    "id": "trap_fabricated_02",
+    "exact_sentence": "Veltrix Dynamics closed down all manufacturing operations in North America in 2024.",
+    "page": null,
+    "category": "fabricated_trap",
+    "is_scanned": false,
+    "is_trap": true
+  }
+]
