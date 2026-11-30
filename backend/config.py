@@ -17,6 +17,12 @@ class Settings(BaseSettings):
     OPENAI_MODEL: str = Field(default="gpt-4o-mini", description="Default OpenAI model")
     GEMINI_MODEL: str = Field(default="gemini-3.5-flash-lite", description="Default Gemini model (active free-tier)")
 
+    # ── Exhaustive Document Review settings ───────────────────────────────────
+    EXHAUSTIVE_SECTION_SIZE: int = Field(default=4, description="Pages per section for exhaustive mode")
+    EXHAUSTIVE_OVERLAP: int = Field(default=1, description="Overlap pages between consecutive sections")
+    EXHAUSTIVE_CONCURRENCY: int = Field(default=4, description="Max concurrent Gemini calls during fact extraction")
+    EXHAUSTIVE_MAX_RETRIES: int = Field(default=3, description="Max JSON parse retries per section before marking failed")
+
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"

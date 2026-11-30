@@ -93,8 +93,26 @@ def _build_sources_from_text(case: dict) -> List[dict]:
     """
     For direct mode: convert the dataset's query_or_text into raw_sources
     chunks so the writer and judge have real content to work with.
+    Recognizes [Page N] markers for exhaustive-mode cases.
     """
     text = case["query_or_text"]
+    if "[Page " in text:
+        import re
+        pages_raw = re.split(r"\[Page (\d+)\]\n?", text)
+        sources = []
+        for i in range(1, len(pages_raw), 2):
+            pnum = int(pages_raw[i])
+            pcontent = pages_raw[i + 1].strip()
+            sources.append({
+                "source_id": f"{case['id']}_p{pnum}",
+                "title": f"{case['id']} — Page {pnum}",
+                "url": "",
+                "page": pnum,
+                "content": pcontent,
+            })
+        if sources:
+            return sources
+
     # Split into ~500-char chunks to simulate per-source granularity
     chunk_size = 500
     chunks = [text[i:i+chunk_size] for i in range(0, len(text), chunk_size)]
@@ -104,20 +122,25 @@ def _build_sources_from_text(case: dict) -> List[dict]:
             "source_id": f"{case['id']}_chunk_{idx}",
             "title": f"{case['id']} — segment {idx+1}",
             "url": "",
-            "page": idx,
+            "page": idx + 1,
             "content": chunk,
         })
     return sources
 
 
 def _build_findings_from_sources(sources: List[dict]) -> List[dict]:
-    """Build simple extracted_findings from raw_sources for verifier input."""
+    """Build extracted_findings from raw_sources for verifier input."""
     findings = []
     for src in sources:
+        content = src.get("content", "").strip()
+        lines = [line.strip() for line in content.split("\n") if len(line.strip()) > 15]
+        claim = lines[0] if lines else f"Content from {src['title']}"
         findings.append({
             "id": src["source_id"],
-            "claim": f"Content from {src['title']}",
+            "claim": claim,
             "source_id": src["source_id"],
+            "page": src.get("page", 1),
+            "source_title": src.get("title", ""),
         })
     return findings
 
@@ -478,10 +501,12 @@ def main():
     )
     parser.add_argument("--limit",  type=int, default=4,
         help="Max cases to run (default: 4)")
-    parser.add_argument("--filter", choices=["all","research","document"], default="all",
+    parser.add_argument("--filter", choices=["all","research","document","exhaustive"], default="all",
         help="Filter by case mode (default: all)")
     parser.add_argument("--mode",   choices=["direct","pipeline"], default="direct",
         help="Eval run mode: direct (fast, free-tier safe) or pipeline (full LangGraph)")
+    parser.add_argument("--output", type=str, default=None,
+        help="Custom output JSON path (default: results.json, or results_exhaustive.json if filter=exhaustive)")
     args = parser.parse_args()
 
     if not DATASET.exists():
@@ -498,12 +523,20 @@ def main():
     judge_model = EVAL_JUDGE_MODEL
     pipeline_model = settings.GEMINI_MODEL if settings.LLM_PROVIDER == "gemini" else settings.OPENAI_MODEL
 
+    # Determine output path: never overwrite baseline results.json when running exhaustive evals
+    if args.output:
+        results_path = Path(args.output)
+    elif args.filter == "exhaustive":
+        results_path = EVALS_DIR / "results_exhaustive.json"
+    else:
+        results_path = RESULTS_OUT
+
     print(f"\n{BOLD}ResearchMind Evaluation Suite — Phase 4{RESET}")
     print(f"Pipeline model : {settings.LLM_PROVIDER.upper()} / {pipeline_model}")
     print(f"Judge model    : {judge_model}  (delay={EVAL_DELAY_S}s between calls)")
     print(f"Run mode       : {args.mode.upper()}")
     print(f"Cases          : {len(cases)} / {len(all_cases)} (limit={args.limit}, filter={args.filter})")
-    print(f"Output         : {RESULTS_OUT}")
+    print(f"Output         : {results_path}")
 
     start_total = time.time()
     results = asyncio.run(run_evaluations(cases, args.mode))
@@ -537,10 +570,10 @@ def main():
         "cases": results,
     }
 
-    with open(RESULTS_OUT, "w", encoding="utf-8") as f:
+    with open(results_path, "w", encoding="utf-8") as f:
         json.dump(output, f, indent=2, ensure_ascii=False)
 
-    print(f"Results saved → {RESULTS_OUT}")
+    print(f"Results saved → {results_path}")
     print(f"Total wall-clock time: {total_elapsed:.1f}s\n")
 
 

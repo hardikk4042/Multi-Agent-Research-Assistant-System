@@ -12,8 +12,6 @@ from pathlib import Path
 from typing import Dict
 
 # ── Compatibility patch ──────────────────────────────────────────────────────
-# langgraph-checkpoint-sqlite 2.0.x calls conn.is_alive() which was added
-# in aiosqlite 0.21+. If the method is missing, we patch it in.
 import aiosqlite as _aio
 if not hasattr(_aio.Connection, "is_alive"):
     def _is_alive(self) -> bool:
@@ -30,20 +28,28 @@ load_dotenv()
 import backend.graph.workflow as _wf
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from backend.graph.workflow import build_graph_with_checkpointer, DB_PATH
+from backend.graph.exhaustive_workflow import build_exhaustive_graph
 from backend.schemas import ApproveRequest, ResearchRequest, ThreadStatusResponse
 
 UPLOADS_DIR = Path("backend/uploads")
 UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+
+# Module-level handle for the exhaustive graph (set in lifespan)
+exhaustive_graph = None
+
 
 # ---------------------------------------------------------------------------
 # Lifespan: open async SQLite connection once at startup
 # ---------------------------------------------------------------------------
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    global exhaustive_graph
     async with AsyncSqliteSaver.from_conn_string(DB_PATH) as checkpointer:
         _wf.research_graph = build_graph_with_checkpointer(checkpointer)
+        exhaustive_graph = build_exhaustive_graph(checkpointer)
         yield
     _wf.research_graph = None
+    exhaustive_graph = None
 
 
 app = FastAPI(
@@ -71,6 +77,13 @@ def _get_graph():
     return _wf.research_graph
 
 
+def _get_exhaustive_graph():
+    global exhaustive_graph
+    if exhaustive_graph is None:
+        raise RuntimeError("Exhaustive graph not initialised")
+    return exhaustive_graph
+
+
 def _snap_to_response(thread_id: str, snapshot) -> Dict:
     vals = snapshot.values if snapshot else {}
     next_nodes = list(snapshot.next) if snapshot and snapshot.next else []
@@ -96,6 +109,11 @@ def _snap_to_response(thread_id: str, snapshot) -> Dict:
         "final_report": vals.get("final_report"),
         "rag_enabled": vals.get("rag_enabled", False),
         "rag_chunk_count": vals.get("rag_chunk_count", 0),
+        # Exhaustive-mode extras (None for research/RAG threads)
+        "doc_mode": vals.get("doc_mode", "rag"),
+        "coverage_report": vals.get("coverage_report"),
+        "citation_facts": vals.get("citation_facts"),
+        "unverified_facts": vals.get("unverified_facts"),
     }
 
 
@@ -188,6 +206,7 @@ async def legacy_start_research(req: ResearchRequest):
 @app.post("/api/start-document", response_model=ThreadStatusResponse)
 async def start_document(
     file: UploadFile = File(...),
+    doc_mode: str = Form(default="rag"),
     api_key: str = Form(default=""),
     llm_provider: str = Form(default=""),
     tavily_api_key: str = Form(default=""),
@@ -199,12 +218,45 @@ async def start_document(
     thread_id = str(uuid.uuid4())
     dest = UPLOADS_DIR / f"{thread_id}_{file.filename}"
     contents = await file.read()
-    dest.write_bytes(contents)
 
+    # Enforce 50 MB limit
+    if len(contents) > 50 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="File exceeds the 50 MB upload limit.")
+
+    dest.write_bytes(contents)
+    config = _make_config(thread_id, api_key or None, llm_provider or None, tavily_api_key or None)
+
+    # ── Exhaustive mode ───────────────────────────────────────────────────────
+    if doc_mode == "exhaustive":
+        if ext != ".pdf":
+            raise HTTPException(status_code=400, detail="Exhaustive review requires a PDF file.")
+        graph = _get_exhaustive_graph()
+        initial_state = {
+            "thread_id": thread_id,
+            "mode": "exhaustive",
+            "doc_mode": "exhaustive",
+            "query_or_filename": str(dest),
+            "pages": [],
+            "scanned_pages": [],
+            "sections": [],
+            "raw_facts": [],
+            "failed_sections": [],
+            "citation_facts": [],
+            "coverage_report": None,
+            "human_feedback": "",
+            "is_approved": False,
+            "final_report": None,
+        }
+        await graph.ainvoke(initial_state, config)
+        snapshot = await graph.aget_state(config)
+        return _snap_to_response(thread_id, snapshot)
+
+    # ── Default RAG / sentence-extraction mode (unchanged) ───────────────────
     graph = _get_graph()
     initial_state = {
         "thread_id": thread_id,
         "mode": "document",
+        "doc_mode": "rag",
         "query_or_filename": str(dest),
         "raw_sources": [],
         "extracted_findings": [],
@@ -213,7 +265,6 @@ async def start_document(
         "is_approved": False,
         "final_report": None,
     }
-    config = _make_config(thread_id, api_key or None, llm_provider or None, tavily_api_key or None)
     await graph.ainvoke(initial_state, config)
     snapshot = await graph.aget_state(config)
     return _snap_to_response(thread_id, snapshot)
@@ -225,9 +276,13 @@ async def start_document(
 
 @app.get("/api/status/{thread_id}", response_model=ThreadStatusResponse)
 async def get_status(thread_id: str):
-    graph = _get_graph()
     config = _make_config(thread_id)
+    # Try research graph first, then exhaustive
+    graph = _get_graph()
     snapshot = await graph.aget_state(config)
+    if not snapshot or not snapshot.values:
+        graph = _get_exhaustive_graph()
+        snapshot = await graph.aget_state(config)
     if not snapshot or not snapshot.values:
         raise HTTPException(status_code=404, detail="Thread not found.")
     return _snap_to_response(thread_id, snapshot)
@@ -235,9 +290,12 @@ async def get_status(thread_id: str):
 
 @app.get("/research/{thread_id}", response_model=dict)
 async def legacy_get_status(thread_id: str):
-    graph = _get_graph()
     config = _make_config(thread_id)
+    graph = _get_graph()
     snapshot = await graph.aget_state(config)
+    if not snapshot or not snapshot.values:
+        graph = _get_exhaustive_graph()
+        snapshot = await graph.aget_state(config)
     if not snapshot or not snapshot.values:
         raise HTTPException(status_code=404, detail="Thread not found.")
     return _snap_to_response(thread_id, snapshot)
@@ -249,9 +307,14 @@ async def legacy_get_status(thread_id: str):
 
 @app.post("/api/approve", response_model=ThreadStatusResponse)
 async def approve(req: ApproveRequest):
-    graph = _get_graph()
     config = _make_config(req.thread_id)
+
+    # Determine which graph owns this thread
+    graph = _get_graph()
     snapshot = await graph.aget_state(config)
+    if not snapshot or not snapshot.values:
+        graph = _get_exhaustive_graph()
+        snapshot = await graph.aget_state(config)
     if not snapshot or not snapshot.values:
         raise HTTPException(status_code=404, detail="Thread not found.")
 
@@ -267,13 +330,24 @@ async def approve(req: ApproveRequest):
             src = sources_by_id.get(f.get("source_id", ""), {})
             content = src.get("content", "").lower()
             claim = f.get("claim", "").lower()
-            vstatus = "VERIFIED" if claim in content else "WEAK_EVIDENCE"
-            conf = 0.9 if vstatus == "VERIFIED" else 0.5
-            reason = "Exact match in source" if vstatus == "VERIFIED" else "Claim not directly found in source"
+            # For exhaustive mode, trust the existing citation_status
+            citation_status = f.get("citation_status", "")
+            if citation_status in ("verified", "verified_page_corrected", "verified_fuzzy"):
+                vstatus = "VERIFIED"
+                conf = {"verified": 0.95, "verified_page_corrected": 0.88, "verified_fuzzy": 0.75}.get(citation_status, 0.80)
+                reason = f.get("reason", "Citation verified in source document.")
+            else:
+                vstatus = "VERIFIED" if claim in content else "WEAK_EVIDENCE"
+                conf = 0.9 if vstatus == "VERIFIED" else 0.5
+                reason = "Exact match in source" if vstatus == "VERIFIED" else "Claim not directly found in source"
             new_report.append({
                 "id": f.get("id", ""),
                 "claim": f.get("claim", ""),
                 "source_id": f.get("source_id", ""),
+                "source_title": f.get("source_title", ""),
+                "page": f.get("page"),
+                "quote": f.get("quote", ""),
+                "citation_status": citation_status,
                 "status": vstatus,
                 "confidence": conf,
                 "reason": reason,

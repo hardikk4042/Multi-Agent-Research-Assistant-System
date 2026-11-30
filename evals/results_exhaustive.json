@@ -1,0 +1,114 @@
+{
+  "run_config": {
+    "llm_provider": "gemini",
+    "pipeline_model": "gemini-3.5-flash-lite",
+    "judge_model": "gemini-3.5-flash-lite",
+    "eval_delay_s": 2.0,
+    "limit": 2,
+    "filter": "exhaustive",
+    "run_mode": "direct"
+  },
+  "aggregate": {
+    "avg_groundedness": 1.0,
+    "avg_catch_rate": 1.0,
+    "avg_completeness": 1.0,
+    "total_cases": 2,
+    "success_count": 2,
+    "total_elapsed_s": 88.0
+  },
+  "cases": [
+    {
+      "id": "exh_01",
+      "mode": "exhaustive",
+      "run_mode": "direct",
+      "query_preview": "[Page 1] Global Enterprise Financial & ESG Audit 2024 In fiscal year 2024, conso",
+      "elapsed_s": 40.6,
+      "scores": {
+        "groundedness": 1.0,
+        "total_report_claims": 7,
+        "supported_report_claims": 7,
+        "unsupported_claims": [],
+        "catch_rate": 1.0,
+        "trap_claims_total": 3,
+        "trap_claims_caught": 3,
+        "completeness": 1.0,
+        "expected_facts_total": 5,
+        "expected_facts_found": 5,
+        "fact_details": [
+          {
+            "fact": "Consolidated revenue reached $14.8 billion in fiscal year 2024, up 12.4%",
+            "present": true,
+            "reason": "The report states: 'Consolidated revenue reached $14.8 billion—a 12.4% year-over-year increase driven primarily by cloud infrastructure.' and mentions fiscal year 2024 in the Executive Summary."
+          },
+          {
+            "fact": "Operating margins expanded to 24.1%",
+            "present": true,
+            "reason": "The report explicitly states that operating margins expanded by 230 basis points to 24.1%."
+          },
+          {
+            "fact": "R&D expenditures totaled $2.1 billion or 14.2% of total revenue",
+            "present": true,
+            "reason": "The report explicitly states that research and development expenditures totaled $2.1 billion, accounting for 14.2% of total revenue."
+          },
+          {
+            "fact": "Scope 1 and 2 GHG emissions dropped by 34% relative to 2020 baseline",
+            "present": true,
+            "reason": "The report explicitly states that Scope 1 and Scope 2 greenhouse gas emissions decreased by 34% compared to the 2020 baseline, which matches the fact."
+          },
+          {
+            "fact": "Female representation in executive leadership reached 38%",
+            "present": true,
+            "reason": "The report explicitly states that female representation in executive leadership reached 38%."
+          }
+        ]
+      },
+      "final_report_len": 1354,
+      "sources_count": 4,
+      "error": null
+    },
+    {
+      "id": "exh_02",
+      "mode": "exhaustive",
+      "run_mode": "direct",
+      "query_preview": "[Page 1] Phase III Clinical Trial Protocol: MediCor-88 MediCor-88 demonstrated a",
+      "elapsed_s": 47.4,
+      "scores": {
+        "groundedness": 1.0,
+        "total_report_claims": 7,
+        "supported_report_claims": 7,
+        "unsupported_claims": [],
+        "catch_rate": 1.0,
+        "trap_claims_total": 3,
+        "trap_claims_caught": 3,
+        "completeness": 1.0,
+        "expected_facts_total": 4,
+        "expected_facts_found": 4,
+        "fact_details": [
+          {
+            "fact": "MediCor-88 demonstrated a 41% reduction in primary cardiovascular events over 36 months",
+            "present": true,
+            "reason": "The report explicitly states that MediCor-88 demonstrated a statistically significant 41% reduction in primary cardiovascular events over a 36-month follow-up period."
+          },
+          {
+            "fact": "Mild GI symptoms occurred in 6.2% of the active treatment cohort vs 5.8% placebo",
+            "present": true,
+            "reason": "The report states that mild gastrointestinal symptoms occurred in 6.2% of the active treatment group compared to 5.8% in the placebo control group, which matches the fact."
+          },
+          {
+            "fact": "Median LDL cholesterol reduced by 52 mg/dL from baseline",
+            "present": true,
+            "reason": "The report explicitly states that biomarker analysis showed median LDL cholesterol reductions of 52 mg/dL from baseline."
+          },
+          {
+            "fact": "Drug half-life of 32 hours permits once-daily oral administration",
+            "present": true,
+            "reason": "The report explicitly states under Verified Findings that the half-life is 32 hours, permitting once-daily oral administration."
+          }
+        ]
+      },
+      "final_report_len": 1365,
+      "sources_count": 4,
+      "error": null
+    }
+  ]
+}

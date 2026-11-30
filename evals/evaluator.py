@@ -36,7 +36,7 @@ EVAL_DELAY_S = float(os.environ.get("EVAL_DELAY_S", "13"))
 
 # Judge model: lighter / higher-RPM model for scoring (not for the research pipeline).
 # gemini-1.5-flash-8b has 15 req/min on free tier vs 5 for heavier models.
-EVAL_JUDGE_MODEL = os.environ.get("EVAL_JUDGE_MODEL", "gemini-2.5-flash-lite")
+EVAL_JUDGE_MODEL = os.environ.get("EVAL_JUDGE_MODEL", settings.GEMINI_MODEL)
 
 
 def _get_judge_llm(api_key_override: Optional[str] = None, provider_override: Optional[str] = None):
@@ -227,11 +227,11 @@ def _score_catch_rate(verification_report: List[dict], trap_claims: List[str]) -
         return {"catch_rate": 1.0, "trap_claims_total": 0, "trap_claims_caught": 0}
 
     # Normalise verification report
-    unsupported_statuses = {"UNSUPPORTED", "WEAK_EVIDENCE"}
+    unsupported_statuses = {"UNSUPPORTED", "WEAK_EVIDENCE", "unverified"}
     flagged_claims = {
         item.get("claim", "").lower().strip()
         for item in verification_report
-        if item.get("status") in unsupported_statuses
+        if item.get("status") in unsupported_statuses or item.get("citation_status") == "unverified"
     }
     all_vr_claims = {item.get("claim", "").lower().strip() for item in verification_report}
 

@@ -27,38 +27,188 @@ function getPipelineStatus(status) {
   }
 }
 
-// ── Pipeline card ─────────────────────────────────────────────────────────────
-function PipelineCard({ stage, stageStatus }) {
-  const st = stageStatus[stage.id] || 'idle';
-  const isCheckpoint = stage.id === 'checkpoint';
-  const isActive = st === 'active';
+// ── Quote Modal ───────────────────────────────────────────────────────────────
+function QuoteModal({ quoteData, onClose }) {
+  if (!quoteData) return null;
+
+  const statusLabel = {
+    verified: '✓ Exact Verbatim Match',
+    verified_page_corrected: '⚡ Auto-Corrected Page Match',
+    verified_fuzzy: '≈ Fuzzy Match (≥90% similarity)',
+    unverified: '✗ Unverified in Document',
+  }[quoteData.status] || quoteData.status;
 
   return (
-    <div className={`agent-card ${stage.id} ${
-      st === 'running' ? 'active' : 
-      st === 'done' ? 'done' : 
-      isActive ? 'checkpoint-active' : ''
-    }`}>
-      <div className={`agent-icon ${stage.id}`}>
-        {st === 'running' ? <span className="spin">⚙️</span> : 
-         isActive ? <span className="pulse-icon">{stage.icon}</span> :
-         stage.icon}
+    <div className="quote-modal-backdrop" onClick={onClose}>
+      <div className="quote-modal-card" onClick={e => e.stopPropagation()}>
+        <div className="quote-modal-header">
+          <div className="quote-modal-title">
+            <span>🔎</span> Citation Quote Inspector
+          </div>
+          <button
+            onClick={onClose}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: 'var(--text-muted)',
+              fontSize: '1.2rem',
+              cursor: 'pointer',
+            }}
+          >
+            ✕
+          </button>
+        </div>
+
+        <div>
+          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>
+            Verbatim Quote from Document
+          </div>
+          <div className="quote-verbatim-box">
+            "{quoteData.quote || 'No verbatim quote provided'}"
+          </div>
+        </div>
+
+        <div className="quote-modal-meta">
+          <div>
+            <strong>Verification Status:</strong>{' '}
+            <span className={`citation-badge ${quoteData.status}`}>
+              {statusLabel}
+            </span>
+          </div>
+          <div>
+            <strong>Cited Page:</strong> Page {quoteData.page || '—'}
+            {quoteData.original_page && quoteData.original_page !== quoteData.page && (
+              <span style={{ color: '#fbbf24', marginLeft: 6 }}>
+                (LLM originally claimed Page {quoteData.original_page} — auto-corrected)
+              </span>
+            )}
+          </div>
+          {quoteData.claim && (
+            <div style={{ marginTop: 6, fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+              <strong>Supporting Claim:</strong> {quoteData.claim}
+            </div>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
+          <button className="approve-btn-primary" style={{ padding: '8px 18px', fontSize: '0.85rem' }} onClick={onClose}>
+            Close Inspector
+          </button>
+        </div>
       </div>
-      <div className="agent-name">{stage.name}</div>
-      <div className="agent-status-text">
-        {st === 'idle'    ? stage.desc     : ''}
-        {st === 'running' ? 'Working…'    : ''}
-        {st === 'done'    ? '✓ Complete'  : ''}
-        {isActive         ? '⚡ Awaiting your review' : ''}
-        {st === 'failed'  ? '✗ Failed'   : ''}
+    </div>
+  );
+}
+
+// ── Coverage Card ─────────────────────────────────────────────────────────────
+function CoverageCard({ coverageReport }) {
+  const [showTable, setShowTable] = useState(false);
+  if (!coverageReport) return null;
+
+  const sum = coverageReport.summary || {};
+  const scanned = coverageReport.scanned_pages || [];
+  const sections = coverageReport.sections || [];
+
+  return (
+    <div className="coverage-card">
+      <div className="coverage-header">
+        <div className="coverage-title">
+          <span>📊</span> Exhaustive Document Coverage Report
+        </div>
+        <button
+          onClick={() => setShowTable(v => !v)}
+          style={{
+            background: 'rgba(99,102,241,0.15)',
+            border: '1px solid rgba(99,102,241,0.3)',
+            borderRadius: 6,
+            color: '#a5b4fc',
+            padding: '4px 10px',
+            fontSize: '0.75rem',
+            cursor: 'pointer',
+          }}
+        >
+          {showTable ? 'Hide Section Breakdown ▲' : 'Show Section Breakdown ▼'}
+        </button>
       </div>
+
+      {scanned.length > 0 && (
+        <div className="scanned-warning">
+          <span>⚠️</span>
+          <span>
+            <strong>{scanned.length} page(s) with no text layer detected</strong> (Pages: {scanned.join(', ')}) — likely scanned images without embedded text.
+          </span>
+        </div>
+      )}
+
+      <div className="coverage-stats-row">
+        <div className="coverage-stat-box">
+          <div className="coverage-stat-val">{sum.total_pages ?? '—'}</div>
+          <div className="coverage-stat-lbl">Total Pages</div>
+        </div>
+        <div className="coverage-stat-box">
+          <div className="coverage-stat-val">{sum.total_sections ?? '—'}</div>
+          <div className="coverage-stat-lbl">Sections (N=4)</div>
+        </div>
+        <div className="coverage-stat-box">
+          <div className="coverage-stat-val" style={{ color: '#34d399' }}>{sum.verified_facts ?? '—'}</div>
+          <div className="coverage-stat-lbl">Verified Facts</div>
+        </div>
+        <div className="coverage-stat-box">
+          <div className="coverage-stat-val" style={{ color: (sum.unverified_facts > 0 ? '#f87171' : 'var(--text-muted)') }}>
+            {sum.unverified_facts ?? 0}
+          </div>
+          <div className="coverage-stat-lbl">Unverified</div>
+        </div>
+        <div className="coverage-stat-box">
+          <div className="coverage-stat-val" style={{ color: scanned.length > 0 ? '#fbbf24' : 'var(--text-muted)' }}>
+            {scanned.length}
+          </div>
+          <div className="coverage-stat-lbl">Scanned Pages</div>
+        </div>
+      </div>
+
+      {showTable && sections.length > 0 && (
+        <div style={{ overflowX: 'auto' }}>
+          <table className="coverage-table">
+            <thead>
+              <tr>
+                <th>Section</th>
+                <th>Page Range</th>
+                <th>Extracted</th>
+                <th>Verified</th>
+                <th>Unverified</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sections.map((sec, idx) => (
+                <tr key={sec.section_id || idx}>
+                  <td>Section {idx + 1}</td>
+                  <td>Pages {sec.page_range?.[0]}–{sec.page_range?.[1]}</td>
+                  <td>{sec.facts_extracted}</td>
+                  <td style={{ color: '#34d399' }}>{sec.facts_verified}</td>
+                  <td style={{ color: sec.facts_unverified > 0 ? '#f87171' : 'inherit' }}>{sec.facts_unverified}</td>
+                  <td>
+                    <span className={`coverage-status-tag ${sec.status}`}>
+                      {sec.status === 'ok' ? '✓ OK' : sec.status}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
 
 // ── Checkpoint / HITL Review Panel ────────────────────────────────────────────
 function CheckpointPanel({ verificationReport, editedFindings, setEditedFindings,
-                           reviewerNotes, setReviewerNotes, onApprove, approving, sources = [] }) {
+                           reviewerNotes, setReviewerNotes, onApprove, approving, sources = [],
+                           coverageReport, unverifiedFacts = [], onAcceptUnverified }) {
+
+  const [activeQuote, setActiveQuote] = useState(null);
 
   const addFinding = () => {
     const newItem = {
@@ -92,9 +242,7 @@ function CheckpointPanel({ verificationReport, editedFindings, setEditedFindings
   };
 
   const getSourceLabel = (finding) => {
-    // Prefer the backend-provided source_title on the finding itself
     if (finding.source_title) {
-      // Strip UUID prefixes like "abc123_filename.pdf" → "filename.pdf"
       const clean = finding.source_title.replace(/^[0-9a-f-]{8,}_/i, '');
       return `📎 ${clean}`;
     }
@@ -120,6 +268,14 @@ function CheckpointPanel({ verificationReport, editedFindings, setEditedFindings
 
   return (
     <div className="checkpoint-panel fade-in">
+      {/* Quote inspector modal */}
+      {activeQuote && (
+        <QuoteModal quoteData={activeQuote} onClose={() => setActiveQuote(null)} />
+      )}
+
+      {/* Coverage Card (shown for exhaustive mode) */}
+      {coverageReport && <CoverageCard coverageReport={coverageReport} />}
+
       {/* Hero Action Card */}
       <div className="checkpoint-hero-card">
         <div className="checkpoint-hero-header">
@@ -147,14 +303,38 @@ function CheckpointPanel({ verificationReport, editedFindings, setEditedFindings
       {/* Findings list as clean cards */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {editedFindings.map((f, i) => (
-          <div key={f.id} className="finding-card">
+          <div key={f.id || i} className="finding-card">
             <div className="finding-card-header">
               <div className="finding-badges">
                 <span className={statusBadgeClass(f.status)}>
                   {f.status === 'VERIFIED' ? '✓ Verified' : f.status?.replace('_', ' ')}
                 </span>
                 <span className="source-id-badge">{getSourceLabel(f)}</span>
-                {f.page != null && (
+
+                {/* Exhaustive citation status badge (clickable to inspect verbatim quote) */}
+                {f.citation_status && (
+                  <button
+                    type="button"
+                    className={`citation-badge ${f.citation_status}`}
+                    onClick={() => setActiveQuote({
+                      quote: f.quote,
+                      claim: f.claim,
+                      page: f.page,
+                      original_page: f.original_page,
+                      status: f.citation_status,
+                    })}
+                    title="Click to inspect verbatim quote from PDF"
+                  >
+                    <span>🔍</span>
+                    {f.citation_status === 'verified' && `p.${f.page} (verified quote)`}
+                    {f.citation_status === 'verified_page_corrected' && `p.${f.page} (corrected from p.${f.original_page})`}
+                    {f.citation_status === 'verified_fuzzy' && `p.${f.page} (fuzzy match)`}
+                    {f.citation_status === 'unverified' && `p.${f.page || '?'} (unverified)`}
+                  </button>
+                )}
+
+                {/* Legacy page badge (if no citation_status) */}
+                {!f.citation_status && f.page != null && (
                   <span className="confidence-badge" style={{ background: 'rgba(99,102,241,0.12)', color: '#a5b4fc', borderColor: 'rgba(165,180,252,0.2)' }}>
                     p.{f.page}
                   </span>
@@ -201,8 +381,44 @@ function CheckpointPanel({ verificationReport, editedFindings, setEditedFindings
         ＋ Add Your Own Custom Finding
       </button>
 
+      {/* Unverified Facts Section (excluded from report by default) */}
+      {unverifiedFacts && unverifiedFacts.length > 0 && (
+        <div className="unverified-section">
+          <div className="unverified-header">
+            <div className="unverified-title">
+              <span>⚠️</span> Unverified Claims ({unverifiedFacts.length})
+            </div>
+            <span style={{ fontSize: '0.75rem', color: '#f87171' }}>
+              Excluded from report by default. Review and accept manually if desired.
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {unverifiedFacts.map((uf, i) => (
+              <div key={uf.id || i} className="unverified-item">
+                <div className="unverified-claim">
+                  <strong>p.{uf.page || '?'}:</strong> {uf.claim}
+                  {uf.quote && (
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontStyle: 'italic', marginTop: 4 }}>
+                      Claimed quote: "{uf.quote}"
+                    </div>
+                  )}
+                </div>
+                <button
+                  className="accept-btn"
+                  onClick={() => onAcceptUnverified && onAcceptUnverified(uf)}
+                  title="Promote this claim into the final report"
+                >
+                  ✓ Accept into Report
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Reviewer notes */}
-      <div style={{ marginTop: 8 }}>
+      <div style={{ marginTop: 14 }}>
         <label style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-muted)', display: 'block', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
           Optional Instructions for the Report Writer
         </label>
@@ -231,6 +447,36 @@ function CheckpointPanel({ verificationReport, editedFindings, setEditedFindings
     </div>
   );
 }
+function PipelineCard({ stage, stageStatus }) {
+  const st = stageStatus[stage.id] || 'idle';
+  const isCheckpoint = stage.id === 'checkpoint';
+  const isActive = st === 'active';
+
+  return (
+    <div className={`agent-card ${stage.id} ${
+      st === 'running' ? 'active' : 
+      st === 'done' ? 'done' : 
+      isActive ? 'checkpoint-active' : ''
+    }`}>
+      <div className={`agent-icon ${stage.id}`}>
+        {st === 'running' ? <span className="spin">⚙️</span> : 
+         isActive ? <span className="pulse-icon">{stage.icon}</span> :
+         stage.icon}
+      </div>
+      <div className="agent-name">{stage.name}</div>
+      <div className="agent-status-text">
+        {st === 'idle'    ? stage.desc     : ''}
+        {st === 'running' ? 'Working…'    : ''}
+        {st === 'done'    ? '✓ Complete'  : ''}
+        {isActive         ? '⚡ Awaiting your review' : ''}
+        {st === 'failed'  ? '✗ Failed'   : ''}
+      </div>
+    </div>
+  );
+}
+
+// ── Checkpoint / HITL Review Panel ────────────────────────────────────────────
+
 
 // ── Plan tab ──────────────────────────────────────────────────────────────────
 function PlanTab({ plan }) {
@@ -429,6 +675,7 @@ function Dropzone({ file, setFile }) {
 export default function App() {
   // Input state
   const [mode, setMode]           = useState('research');   // 'research' | 'document'
+  const [docMode, setDocMode]     = useState('rag');        // 'rag' | 'exhaustive'
   const [topic, setTopic]         = useState('');
   const [file, setFile]           = useState(null);
   const [geminiKey, setGeminiKey] = useState('');
@@ -447,6 +694,7 @@ export default function App() {
 
   // HITL state
   const [editedFindings, setEditedFindings] = useState([]);
+  const [unverifiedList, setUnverifiedList] = useState([]);
   const [reviewerNotes, setReviewerNotes]   = useState('');
   const [approving, setApproving]           = useState(false);
 
@@ -464,6 +712,8 @@ export default function App() {
   const isFailed         = status === 'failed';
   const ragEnabled       = threadData?.rag_enabled || false;
   const ragChunkCount    = threadData?.rag_chunk_count || 0;
+  const isExhaustive     = threadData?.mode === 'exhaustive' || threadData?.doc_mode === 'exhaustive';
+  const coverageReport   = threadData?.coverage_report || null;
 
   const stageStatus = getPipelineStatus(status);
 
@@ -483,7 +733,10 @@ export default function App() {
       setThreads(prev => prev.map(t => t.thread_id === id ? { ...t, status: data.status } : t));
 
       if (data.status === 'awaiting_approval') {
-        setEditedFindings(data.verification_report || []);
+        const trusted = data.verification_report?.filter(f => f.citation_status !== 'unverified') || data.verification_report || [];
+        const untrusted = data.unverified_facts || data.verification_report?.filter(f => f.citation_status === 'unverified') || [];
+        setEditedFindings(trusted);
+        setUnverifiedList(untrusted);
         setActiveTab('checkpoint');
       } else if (data.status === 'completed') {
         setActiveTab(data.final_report ? 'report' : 'checkpoint');
@@ -510,6 +763,18 @@ export default function App() {
   // Cleanup on unmount
   useEffect(() => () => clearTimeout(pollRef.current), []);
 
+  const handleAcceptUnverified = (fact) => {
+    const accepted = {
+      ...fact,
+      status: 'VERIFIED',
+      confidence: 0.90,
+      reason: 'Manually verified and accepted by reviewer.',
+      citation_status: 'verified',
+    };
+    setEditedFindings(prev => [...prev, accepted]);
+    setUnverifiedList(prev => prev.filter(f => (f.id || f.claim) !== (fact.id || fact.claim)));
+  };
+
   // ── Submit ─────────────────────────────────────────────────────────────────
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -517,10 +782,16 @@ export default function App() {
     if (mode === 'research' && !topic.trim()) return;
     if (mode === 'document' && !file) return;
 
+    if (mode === 'document' && file && file.size > 50 * 1024 * 1024) {
+      setError('File exceeds the 50 MB upload limit. Please select a smaller PDF.');
+      return;
+    }
+
     setError('');
     setSubmitting(true);
     setThreadData(null);
     setEditedFindings([]);
+    setUnverifiedList([]);
     setReviewerNotes('');
     setActiveTab('plan');
     clearTimeout(pollRef.current);
@@ -542,6 +813,7 @@ export default function App() {
       } else {
         const form = new FormData();
         form.append('file', file);
+        form.append('doc_mode', docMode);
         if (geminiKey)  form.append('api_key', geminiKey);
         if (tavilyKey)  form.append('tavily_api_key', tavilyKey);
         form.append('llm_provider', 'gemini');
@@ -557,7 +829,10 @@ export default function App() {
       setThreads(prev => [{ thread_id: tid, status: data.status }, ...prev.filter(t => t.thread_id !== tid)]);
 
       if (data.status === 'awaiting_approval') {
-        setEditedFindings(data.verification_report || []);
+        const trusted = data.verification_report?.filter(f => f.citation_status !== 'unverified') || data.verification_report || [];
+        const untrusted = data.unverified_facts || data.verification_report?.filter(f => f.citation_status === 'unverified') || [];
+        setEditedFindings(trusted);
+        setUnverifiedList(untrusted);
         setActiveTab('checkpoint');
       } else if (data.status === 'running') {
         pollRef.current = setTimeout(() => pollThread(tid), 2500);
@@ -604,6 +879,7 @@ export default function App() {
     setThreadId(tid);
     setThreadData(null);
     setEditedFindings([]);
+    setUnverifiedList([]);
     setReviewerNotes('');
     setActiveTab('plan');
     setError('');
@@ -612,7 +888,10 @@ export default function App() {
       const data = await res.json();
       setThreadData(data);
       if (data.status === 'awaiting_approval') {
-        setEditedFindings(data.verification_report || []);
+        const trusted = data.verification_report?.filter(f => f.citation_status !== 'unverified') || data.verification_report || [];
+        const untrusted = data.unverified_facts || data.verification_report?.filter(f => f.citation_status === 'unverified') || [];
+        setEditedFindings(trusted);
+        setUnverifiedList(untrusted);
         setActiveTab('checkpoint');
       } else if (data.status === 'completed') {
         setActiveTab(data.final_report ? 'report' : 'checkpoint');
@@ -709,18 +988,49 @@ export default function App() {
                 </button>
               </div>
             ) : (
-              <div className="search-box document-mode">
-                <Dropzone file={file} setFile={setFile} />
-                <button
-                  className="search-btn"
-                  type="submit"
-                  disabled={submitting || isRunning || !file}
-                >
-                  {submitting || isRunning
-                    ? <><span className="spin">⚙️</span> Analysing…</>
-                    : <> 📤 Analyse Document</>}
-                </button>
-              </div>
+              <>
+                <div className="search-box document-mode">
+                  <Dropzone file={file} setFile={setFile} />
+                  <button
+                    className="search-btn"
+                    type="submit"
+                    disabled={submitting || isRunning || !file}
+                  >
+                    {submitting || isRunning
+                      ? <><span className="spin">⚙️</span> Analysing…</>
+                      : <> 📤 Analyse Document</>}
+                  </button>
+                </div>
+
+                <div className="doc-mode-selector">
+                  <label className={`doc-mode-option ${docMode === 'rag' ? 'active' : ''}`}>
+                    <input
+                      type="radio"
+                      name="docMode"
+                      value="rag"
+                      checked={docMode === 'rag'}
+                      onChange={() => setDocMode('rag')}
+                    />
+                    <div>
+                      <div className="doc-mode-title">⚡ Fast RAG Search</div>
+                      <div className="doc-mode-desc">Retrieves top semantic chunks via ChromaDB</div>
+                    </div>
+                  </label>
+                  <label className={`doc-mode-option ${docMode === 'exhaustive' ? 'active' : ''}`}>
+                    <input
+                      type="radio"
+                      name="docMode"
+                      value="exhaustive"
+                      checked={docMode === 'exhaustive'}
+                      onChange={() => setDocMode('exhaustive')}
+                    />
+                    <div>
+                      <div className="doc-mode-title">📖 Exhaustive Document Review</div>
+                      <div className="doc-mode-desc">100% page coverage, verified citations & section audit</div>
+                    </div>
+                  </label>
+                </div>
+              </>
             )}
 
             {/* API key toggle */}
@@ -801,6 +1111,24 @@ export default function App() {
                     </div>
                   )}
 
+                  {/* Exhaustive Mode badge */}
+                  {isExhaustive && (
+                    <div style={{
+                      marginTop: 14,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      background: 'rgba(99,102,241,0.12)',
+                      border: '1px solid rgba(99,102,241,0.35)',
+                      borderRadius: 8,
+                      padding: '6px 14px',
+                      fontSize: 13,
+                      color: '#a5b4fc',
+                    }}>
+                      📖 <strong>Exhaustive Review Active</strong> — 100% Page Coverage · Citation Verification · Section Audit
+                    </div>
+                  )}
+
                   {isFailed && threadData.error && (
                     <div className="error-banner" style={{ marginTop: 16 }}>
                       ❌ {threadData.error}
@@ -865,6 +1193,9 @@ export default function App() {
                             onApprove={handleApprove}
                             approving={approving}
                             sources={rawSources}
+                            coverageReport={coverageReport}
+                            unverifiedFacts={unverifiedList}
+                            onAcceptUnverified={handleAcceptUnverified}
                           />
                         )
                     )}

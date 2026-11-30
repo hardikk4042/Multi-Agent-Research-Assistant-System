@@ -11,3 +11,4 @@ uvicorn
 pydantic-settings
 python-multipart
 chromadb
+rapidfuzz

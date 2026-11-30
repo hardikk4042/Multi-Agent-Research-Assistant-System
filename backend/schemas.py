@@ -1,7 +1,7 @@
 """Pydantic request/response schemas for the Research Assistant API."""
 from __future__ import annotations
 
-from typing import Dict, List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 
@@ -31,3 +31,8 @@ class ThreadStatusResponse(BaseModel):
     final_report: Optional[str] = None
     rag_enabled: bool = False
     rag_chunk_count: int = 0
+    # ── Exhaustive mode fields (all Optional → backward compatible) ──────────
+    doc_mode: str = "rag"
+    coverage_report: Optional[Dict[str, Any]] = None
+    citation_facts: Optional[List[Dict[str, Any]]] = None
+    unverified_facts: Optional[List[Dict[str, Any]]] = None

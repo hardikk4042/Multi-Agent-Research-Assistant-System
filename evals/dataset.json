@@ -373,5 +373,89 @@
       "Cool pavements increase urban temperatures rather than reducing them",
       "Urban tree planting has no effect on local temperatures"
     ]
+  },
+  {
+    "id": "exh_01",
+    "mode": "exhaustive",
+    "query_or_text": "[Page 1]\nGlobal Enterprise Financial & ESG Audit 2024\nIn fiscal year 2024, consolidated revenue reached $14.8 billion, representing a 12.4% year-over-year increase driven primarily by cloud infrastructure services.\n\n[Page 2]\nOperating margins expanded by 230 basis points to 24.1%, while research and development expenditures totaled $2.1 billion, accounting for 14.2% of total revenue.\n\n[Page 3]\nScope 1 and Scope 2 greenhouse gas emissions decreased by 34% compared to the 2020 baseline, achieving the corporate interim milestone two years ahead of target.\n\n[Page 4]\nThe workforce diversity audit revealed female representation in executive leadership reached 38%, up from 29% in 2021. Employee turnover decreased to 7.8% globally.",
+    "expected_facts": [
+      "Consolidated revenue reached $14.8 billion in fiscal year 2024, up 12.4%",
+      "Operating margins expanded to 24.1%",
+      "R&D expenditures totaled $2.1 billion or 14.2% of total revenue",
+      "Scope 1 and 2 GHG emissions dropped by 34% relative to 2020 baseline",
+      "Female representation in executive leadership reached 38%"
+    ],
+    "trap_claims": [
+      "Consolidated revenue declined by 12.4% in fiscal year 2024",
+      "Scope 1 and 2 greenhouse gas emissions increased by 50% since 2020",
+      "Employee turnover increased to 45% globally"
+    ]
+  },
+  {
+    "id": "exh_02",
+    "mode": "exhaustive",
+    "query_or_text": "[Page 1]\nPhase III Clinical Trial Protocol: MediCor-88\nMediCor-88 demonstrated a statistically significant 41% reduction in primary cardiovascular events over a 36-month follow-up period across 4,200 enrolled patients.\n\n[Page 2]\nAdverse event monitoring identified mild gastrointestinal symptoms in 6.2% of the active treatment group compared to 5.8% in the placebo control group.\n\n[Page 3]\nBiomarker analysis showed median LDL cholesterol reductions of 52 mg/dL from baseline, maintaining efficacy across all age cohorts including patients over 75.\n\n[Page 4]\nPharmacokinetic modeling confirmed a half-life of 32 hours, permitting once-daily oral administration without food restrictions.",
+    "expected_facts": [
+      "MediCor-88 demonstrated a 41% reduction in primary cardiovascular events over 36 months",
+      "Mild GI symptoms occurred in 6.2% of the active treatment cohort vs 5.8% placebo",
+      "Median LDL cholesterol reduced by 52 mg/dL from baseline",
+      "Drug half-life of 32 hours permits once-daily oral administration"
+    ],
+    "trap_claims": [
+      "MediCor-88 failed to demonstrate any reduction in cardiovascular events",
+      "Over 90% of patients experienced severe toxic side effects",
+      "The trial was terminated after two weeks due to lack of efficacy"
+    ]
+  },
+  {
+    "id": "exh_03",
+    "mode": "exhaustive",
+    "query_or_text": "[Page 1]\nFrontier AI Safety Evaluation Framework\nEvaluation of model checkpoint Alpha-9 across 12 standardized reasoning benchmarks showed an aggregate accuracy of 89.4% on MMLU-Pro.\n\n[Page 2]\nRed-teaming assessments identified automated prompt injection vulnerabilities in 3.1% of evaluated prompts, down from 14.8% in previous generation models.\n\n[Page 3]\nHardware telemetry logged 1.2 million H100 accelerator hours during pretraining with a sustained compute efficiency of 46.2% MFU.\n\n[Page 4]\nWater cooling systems recycled 98.4% of facility cooling fluid. The model's post-training alignment protocol was finalized on November 14\n\n[Page 5]\nand successfully eliminated jailbreak vectors across all evaluated multi-turn dialogue scenarios, while maintaining refusal rates below 1.2% for benign queries.",
+    "expected_facts": [
+      "Alpha-9 achieved an aggregate accuracy of 89.4% on MMLU-Pro",
+      "Automated prompt injection vulnerabilities were reduced to 3.1%",
+      "Pretraining utilized 1.2 million H100 hours at 46.2% MFU",
+      "Water cooling systems recycled 98.4% of facility cooling fluid",
+      "Post-training alignment finalized on November 14 eliminated evaluated jailbreak vectors across boundary"
+    ],
+    "trap_claims": [
+      "Alpha-9 scored zero on all reasoning benchmarks",
+      "Prompt injection vulnerabilities increased to 95% in modern models",
+      "Facility cooling systems recycled 0% of cooling water"
+    ]
+  },
+  {
+    "id": "exh_04",
+    "mode": "exhaustive",
+    "query_or_text": "[Page 1]\nGlobal Semiconductor Fabrication Capacity 2025\nLeading-edge wafer fabrication under 3nm reached 180,000 wafer starts per month globally, with 88% concentrated in East Asia.\n\n[Page 2]\nExtreme ultraviolet (EUV) lithography equipment lead times contracted from 24 months in 2022 to 14 months in early 2025 due to expanded supply chain redundancy.\n\n[Page 3]\nDomestic semiconductor manufacturing incentives allocated $52 billion across 14 new fab construction initiatives, with commercial production slated for 2026.\n\n[Page 4]\nAdvanced packaging adoption utilizing chiplet architectures grew by 65% year-over-year, addressing thermal throttling in AI datacenter clusters.",
+    "expected_facts": [
+      "Under 3nm fabrication reached 180,000 wafer starts per month globally",
+      "88% of sub-3nm fabrication is concentrated in East Asia",
+      "EUV lithography lead times contracted from 24 months to 14 months",
+      "$52 billion in domestic manufacturing incentives was allocated across 14 fab initiatives",
+      "Chiplet packaging adoption grew 65% year-over-year"
+    ],
+    "trap_claims": [
+      "Global sub-3nm fabrication capacity was completely shut down in 2025",
+      "EUV lithography lead times increased to 10 years",
+      "Chiplet architecture adoption declined to zero"
+    ]
+  },
+  {
+    "id": "exh_05",
+    "mode": "exhaustive",
+    "query_or_text": "[Page 1]\nHigh-Voltage Direct Current (HVDC) Grid Integration Review\nSubsea HVDC transmission lines achieved operational efficiency of 97.2% over distances exceeding 700 kilometers, minimizing resistive losses.\n\n[Page 2]\nInterconnection capacity between regional power grids expanded by 22 GW in 2024, facilitating offshore wind curtailment reductions of 40%.\n\n[Page 3]\nSolid-state transformer conversion systems demonstrated 15% lower footprint compared to conventional converter stations.\n\n[Page 4]\nCapital cost amortization models project parity with AC transmission systems for all point-to-point connections exceeding 450 kilometers.",
+    "expected_facts": [
+      "Subsea HVDC lines achieved operational efficiency of 97.2% over 700 km",
+      "Interconnection capacity expanded by 22 GW in 2024",
+      "Offshore wind curtailment was reduced by 40%",
+      "Solid-state transformer systems reduced footprint by 15%",
+      "HVDC capital cost reaches parity with AC systems for distances over 450 km"
+    ],
+    "trap_claims": [
+      "HVDC transmission has an operational efficiency below 20%",
+      "Regional power grid interconnections were disconnected entirely in 2024",
+      "Subsea electrical transmission lines can only operate up to 5 kilometers"
+    ]
   }
 ]
