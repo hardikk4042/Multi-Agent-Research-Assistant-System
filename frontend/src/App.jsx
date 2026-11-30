@@ -154,6 +154,16 @@ function CheckpointPanel({ verificationReport, editedFindings, setEditedFindings
                   {f.status === 'VERIFIED' ? '✓ Verified' : f.status?.replace('_', ' ')}
                 </span>
                 <span className="source-id-badge">{getSourceLabel(f)}</span>
+                {f.page != null && (
+                  <span className="confidence-badge" style={{ background: 'rgba(99,102,241,0.12)', color: '#a5b4fc', borderColor: 'rgba(165,180,252,0.2)' }}>
+                    p.{f.page}
+                  </span>
+                )}
+                {f.rag_score != null && (
+                  <span className="confidence-badge" style={{ background: 'rgba(139,92,246,0.12)', color: '#c4b5fd', borderColor: 'rgba(196,181,253,0.2)' }}>
+                    🔍 {Math.round(f.rag_score * 100)}% sim
+                  </span>
+                )}
                 {f.confidence != null && (
                   <span className="confidence-badge">{confidencePct(f.confidence)} match</span>
                 )}
@@ -452,6 +462,8 @@ export default function App() {
   const isAwaiting       = status === 'awaiting_approval';
   const isCompleted      = status === 'completed';
   const isFailed         = status === 'failed';
+  const ragEnabled       = threadData?.rag_enabled || false;
+  const ragChunkCount    = threadData?.rag_chunk_count || 0;
 
   const stageStatus = getPipelineStatus(status);
 
@@ -769,6 +781,25 @@ export default function App() {
                   <div className="pipeline-grid">
                     {STAGES.map(s => <PipelineCard key={s.id} stage={s} stageStatus={stageStatus} />)}
                   </div>
+
+                  {/* RAG badge — shown for document mode when RAG is active */}
+                  {ragEnabled && (
+                    <div style={{
+                      marginTop: 14,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      background: 'rgba(139,92,246,0.12)',
+                      border: '1px solid rgba(139,92,246,0.35)',
+                      borderRadius: 8,
+                      padding: '6px 14px',
+                      fontSize: 13,
+                      color: '#c4b5fd',
+                    }}>
+                      🔍 <strong>RAG Active</strong> — Document indexed into ChromaDB
+                      ({ragChunkCount} chunks · all-MiniLM-L6-v2 embeddings · semantic retrieval)
+                    </div>
+                  )}
 
                   {isFailed && threadData.error && (
                     <div className="error-banner" style={{ marginTop: 16 }}>

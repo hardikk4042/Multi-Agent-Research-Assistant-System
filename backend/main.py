@@ -94,6 +94,8 @@ def _snap_to_response(thread_id: str, snapshot) -> Dict:
         "extracted_findings": vals.get("extracted_findings", []),
         "verification_report": vals.get("verification_report", []),
         "final_report": vals.get("final_report"),
+        "rag_enabled": vals.get("rag_enabled", False),
+        "rag_chunk_count": vals.get("rag_chunk_count", 0),
     }
 
 

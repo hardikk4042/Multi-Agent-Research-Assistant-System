@@ -1,9 +1,9 @@
 # 🔬 ResearchMind — Multi-Agent AI Research & Document Intelligence
 
-A production-ready, full-stack multi-agent system powered by **LangGraph**, **Gemini**, and **FastAPI** that researches any topic or analyses uploaded documents, verifies every claim, and lets you review findings before generating a polished Markdown report.
+A production-ready, full-stack multi-agent system powered by **LangGraph**, **Gemini**, **ChromaDB (RAG)**, and **FastAPI** that researches any topic or analyses uploaded documents, verifies every claim, and lets you review findings before generating a polished Markdown report.
 
 ```
-Gatherer → Verifier → ⏸ Human Checkpoint → Writer
+Gatherer (Web Search / RAG Vector Store) → Verifier → ⏸ Human Checkpoint → Writer
 ```
 
 ---
@@ -47,8 +47,8 @@ flowchart LR
 
 | Node | Description | LLM Calls |
 |------|-------------|-----------|
-| 🔍 **Gatherer** | Research: generates 5 sub-queries + concurrent Tavily web search. Document: PyMuPDF page-by-page extraction | 1 (plan gen) |
-| ✅ **Verifier** | Cross-checks every extracted finding against `raw_sources` content | 0 |
+| 🔍 **Gatherer** | **Research:** Generates sub-queries + concurrent DuckDuckGo/Tavily search. **Document (RAG):** PyMuPDF parser → chunking → ChromaDB vector store (`all-MiniLM-L6-v2`) → semantic retrieval of top-k context chunks | 1 |
+| ✅ **Verifier** | Cross-checks claims against source chunks using semantic similarity + term overlap; flags `VERIFIED`, `WEAK_EVIDENCE`, `UNSUPPORTED` | 0 |
 | ⏸ **Interrupt** | `interrupt_before=["writer"]` — pauses for human review in the UI | — |
 | 📄 **Writer** | Composes executive summary + verified bullet points into Markdown | 1 |
 

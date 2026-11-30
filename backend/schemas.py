@@ -29,3 +29,5 @@ class ThreadStatusResponse(BaseModel):
     extracted_findings: List[Dict] = Field(default_factory=list)
     verification_report: List[Dict] = Field(default_factory=list)
     final_report: Optional[str] = None
+    rag_enabled: bool = False
+    rag_chunk_count: int = 0
